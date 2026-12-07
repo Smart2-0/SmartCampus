@@ -4,7 +4,13 @@ import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import App from './App';
+import { registerUnauthorizedHandler } from './api/axiosClient';
 import store from './store';
+import { logout } from './store/authSlice';
+
+registerUnauthorizedHandler(() => {
+  store.dispatch(logout());
+});
 
 const theme = createTheme({
   palette: {
