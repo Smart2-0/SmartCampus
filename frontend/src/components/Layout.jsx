@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AppBar,
   Box,
@@ -19,8 +19,10 @@ import {
   Typography,
 } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuIcon from '@mui/icons-material/Menu';
+import PeopleIcon from '@mui/icons-material/People';
 import SchoolIcon from '@mui/icons-material/School';
 import { getHomeRouteByRole, logout } from '../store/authSlice';
 
@@ -37,9 +39,15 @@ function Layout({ children }) {
   const { user, role } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const roleMeta = ROLE_LABELS[role] || { label: role || 'Utilisateur', color: 'default' };
   const homePath = getHomeRouteByRole(role);
+  const navItems = [
+    { label: 'Tableau de bord', path: homePath, icon: <DashboardIcon /> },
+    ...(role === 'ADMIN' ? [{ label: 'Gestion des comptes', path: '/admin/users', icon: <PeopleIcon /> }] : []),
+    { label: 'Mot de passe', path: '/profil/mot-de-passe', icon: <KeyIcon /> },
+  ];
 
   const handleLogout = () => {
     dispatch(logout());
@@ -56,14 +64,20 @@ function Layout({ children }) {
       </Toolbar>
       <Divider />
       <List>
-        <ListItem disablePadding>
-          <ListItemButton selected onClick={() => navigate(homePath)}>
-            <ListItemIcon>
-              <DashboardIcon color="primary" />
-            </ListItemIcon>
-            <ListItemText primary="Tableau de bord" />
-          </ListItemButton>
-        </ListItem>
+        {navItems.map((item) => (
+          <ListItem key={item.path} disablePadding>
+            <ListItemButton
+              selected={location.pathname === item.path}
+              onClick={() => {
+                navigate(item.path);
+                setMobileOpen(false);
+              }}
+            >
+              <ListItemIcon>{item.icon}</ListItemIcon>
+              <ListItemText primary={item.label} />
+            </ListItemButton>
+          </ListItem>
+        ))}
       </List>
     </Box>
   );
@@ -73,8 +87,8 @@ function Layout({ children }) {
       <AppBar
         position="fixed"
         sx={{
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-          ml: { md: `${DRAWER_WIDTH}px` },
+          width: { md: 'calc(100% - ' + DRAWER_WIDTH + 'px)' },
+          ml: { md: DRAWER_WIDTH + 'px' },
         }}
       >
         <Toolbar>
@@ -143,7 +157,7 @@ function Layout({ children }) {
         sx={{
           flexGrow: 1,
           p: 3,
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          width: { md: 'calc(100% - ' + DRAWER_WIDTH + 'px)' },
         }}
       >
         <Toolbar />
