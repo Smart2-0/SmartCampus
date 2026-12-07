@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -53,17 +54,19 @@ public class UserController {
     @PutMapping("/{id}/role")
     public ResponseEntity<UserProfileResponse> updateRole(
             @PathVariable Long id,
-            @Valid @RequestBody RoleUpdateRequest request
+            @Valid @RequestBody RoleUpdateRequest request,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(userService.updateRole(id, request));
+        return ResponseEntity.ok(userService.updateRole(id, request, authentication.getName()));
     }
 
     @PatchMapping("/{id}/status")
     public ResponseEntity<UserProfileResponse> updateStatus(
             @PathVariable Long id,
-            @Valid @RequestBody UserStatusUpdateRequest request
+            @Valid @RequestBody UserStatusUpdateRequest request,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(userService.updateStatus(id, request));
+        return ResponseEntity.ok(userService.updateStatus(id, request, authentication.getName()));
     }
 
     @PutMapping("/{id}/reset-password")

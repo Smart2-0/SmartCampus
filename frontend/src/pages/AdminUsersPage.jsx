@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import {
   Alert,
   Box,
@@ -23,6 +24,7 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -37,6 +39,7 @@ function getErrorMessage(error) {
 }
 
 function AdminUsersPage() {
+  const currentUser = useSelector((state) => state.auth.user);
   const [users, setUsers] = useState([]);
   const [roleFilter, setRoleFilter] = useState('');
   const [loading, setLoading] = useState(true);
@@ -78,8 +81,10 @@ function AdminUsersPage() {
       await action();
       setSuccess(successMessage);
       setReload((value) => value + 1);
+      return true;
     } catch (requestError) {
       setError(getErrorMessage(requestError));
+      return false;
     } finally {
       setBusyId(null);
     }
@@ -103,15 +108,17 @@ function AdminUsersPage() {
   const resetAccountPassword = async (event) => {
     event.preventDefault();
     if (!resetTarget) return;
-    await runAccountAction(
+    const completed = await runAccountAction(
       resetTarget.id,
       () => axiosClient.put('/users/' + resetTarget.id + '/reset-password', {
         nouveauMotDePasse: temporaryPassword,
       }),
       'Le mot de passe a été réinitialisé.'
     );
-    setResetTarget(null);
-    setTemporaryPassword('');
+    if (completed) {
+      setResetTarget(null);
+      setTemporaryPassword('');
+    }
   };
 
   return (
@@ -163,27 +170,37 @@ function AdminUsersPage() {
                 <TableCell>{user.prenom} {user.nom}</TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>
-                  <FormControl size="small" sx={{ minWidth: 150 }}>
-                    <Select
-                      value={user.role}
-                      aria-label={'Rôle de ' + user.email}
-                      disabled={busyId === user.id}
-                      onChange={(event) => runAccountAction(
-                        user.id,
-                        () => axiosClient.put('/users/' + user.id + '/role', { role: event.target.value }),
-                        'Le rôle a été modifié.'
-                      )}
-                    >
-                      {ROLES.map((role) => <MenuItem key={role} value={role}>{role}</MenuItem>)}
-                    </Select>
-                  </FormControl>
+                  {user.roleModifiable && user.id !== currentUser?.id ? (
+                    <FormControl size="small" sx={{ minWidth: 150 }}>
+                      <Select
+                        value={user.role}
+                        aria-label={'Rôle de ' + user.email}
+                        disabled={busyId === user.id}
+                        onChange={(event) => runAccountAction(
+                          user.id,
+                          () => axiosClient.put('/users/' + user.id + '/role', { role: event.target.value }),
+                          'Le rôle a été modifié.'
+                        )}
+                      >
+                        {ROLES.map((role) => <MenuItem key={role} value={role}>{role}</MenuItem>)}
+                      </Select>
+                    </FormControl>
+                  ) : (
+                    <Tooltip title={
+                      user.id === currentUser?.id
+                        ? 'Tu ne peux pas modifier ton propre rôle.'
+                        : 'Le rôle est lié au profil métier et ne peut pas être modifié ici.'
+                    }>
+                      <span>{user.role}</span>
+                    </Tooltip>
+                  )}
                 </TableCell>
                 <TableCell>
                   <Stack direction="row" spacing={1} alignItems="center">
                     <Switch
                       checked={Boolean(user.actif)}
                       inputProps={{ 'aria-label': 'Activer le compte de ' + user.email }}
-                      disabled={busyId === user.id}
+                      disabled={busyId === user.id || user.id === currentUser?.id}
                       onChange={(event) => runAccountAction(
                         user.id,
                         () => axiosClient.patch('/users/' + user.id + '/status', { actif: event.target.checked }),

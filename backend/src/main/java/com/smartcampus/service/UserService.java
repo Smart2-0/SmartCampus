@@ -10,6 +10,7 @@ import com.smartcampus.dto.UserStatusUpdateRequest;
 import com.smartcampus.entity.Role;
 import com.smartcampus.entity.Utilisateur;
 import com.smartcampus.repository.UtilisateurRepository;
+import org.hibernate.Hibernate;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -59,15 +60,41 @@ public class UserService {
         return toProfile(utilisateurRepository.save(user));
     }
 
-    public UserProfileResponse updateRole(Long id, RoleUpdateRequest request) {
+    public UserProfileResponse updateRole(Long id, RoleUpdateRequest request, String actorEmail) {
         Utilisateur user = findUser(id);
-        user.setRole(request.role());
+        Role requestedRole = request.role();
+
+        if (user.getRole() == requestedRole) {
+            return toProfile(user);
+        }
+        if (sameEmail(user.getEmail(), actorEmail)) {
+            throw conflict("Un administrateur ne peut pas retirer son propre rôle");
+        }
+        if (hasSpecializedProfile(user)) {
+            throw conflict("Le rôle est lié au profil métier et ne peut pas être modifié ici");
+        }
+        if (user.getRole() == Role.ADMIN
+                && utilisateurRepository.countByRoleAndActifTrueAndIdNot(Role.ADMIN, id) == 0) {
+            throw conflict("Impossible de retirer le rôle du dernier administrateur actif");
+        }
+
+        user.setRole(requestedRole);
         return toProfile(utilisateurRepository.save(user));
     }
 
-    public UserProfileResponse updateStatus(Long id, UserStatusUpdateRequest request) {
+    public UserProfileResponse updateStatus(Long id, UserStatusUpdateRequest request, String actorEmail) {
         Utilisateur user = findUser(id);
-        user.setActif(request.actif());
+        boolean willBeActive = Boolean.TRUE.equals(request.actif());
+
+        if (!willBeActive && sameEmail(user.getEmail(), actorEmail)) {
+            throw conflict("Un administrateur ne peut pas désactiver son propre compte");
+        }
+        if (!willBeActive && user.getRole() == Role.ADMIN
+                && utilisateurRepository.countByRoleAndActifTrueAndIdNot(Role.ADMIN, id) == 0) {
+            throw conflict("Impossible de désactiver le dernier administrateur actif");
+        }
+
+        user.setActif(willBeActive);
         return toProfile(utilisateurRepository.save(user));
     }
 
@@ -106,12 +133,24 @@ public class UserService {
                 user.getPrenom(),
                 user.getEmail(),
                 user.getRole(),
-                user.getActif()
+                user.getActif(),
+                !hasSpecializedProfile(user)
         );
+    }
+
+    private boolean hasSpecializedProfile(Utilisateur user) {
+        return Hibernate.getClass(user) != Utilisateur.class;
+    }
+
+    private boolean sameEmail(String first, String second) {
+        return normalizeEmail(first).equals(normalizeEmail(second));
     }
 
     private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
-}
 
+    private ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
+    }
+}

@@ -5,6 +5,7 @@ import com.smartcampus.dto.PasswordResetRequest;
 import com.smartcampus.dto.RoleUpdateRequest;
 import com.smartcampus.dto.UserCreateRequest;
 import com.smartcampus.dto.UserStatusUpdateRequest;
+import com.smartcampus.entity.ProfilSpecialiseTest;
 import com.smartcampus.entity.Role;
 import com.smartcampus.entity.Utilisateur;
 import com.smartcampus.repository.UtilisateurRepository;
@@ -55,6 +56,7 @@ class UserServiceTest {
         assertThat(captor.getValue().getMotDePasse()).isEqualTo("bcrypt-hash");
         assertThat(response.email()).isEqualTo("nouveau@smartcampus.ma");
         assertThat(response.actif()).isTrue();
+        assertThat(response.roleModifiable()).isTrue();
     }
 
     @Test
@@ -75,7 +77,7 @@ class UserServiceTest {
         when(utilisateurRepository.findById(7L)).thenReturn(Optional.of(user));
         when(utilisateurRepository.save(user)).thenReturn(user);
 
-        var response = userService.updateRole(7L, new RoleUpdateRequest(Role.ENSEIGNANT));
+        var response = userService.updateRole(7L, new RoleUpdateRequest(Role.ENSEIGNANT), "admin@smartcampus.ma");
 
         assertThat(response.role()).isEqualTo(Role.ENSEIGNANT);
         verify(utilisateurRepository).save(user);
@@ -87,8 +89,8 @@ class UserServiceTest {
         when(utilisateurRepository.findById(7L)).thenReturn(Optional.of(user));
         when(utilisateurRepository.save(user)).thenReturn(user);
 
-        assertThat(userService.updateStatus(7L, new UserStatusUpdateRequest(false)).actif()).isFalse();
-        assertThat(userService.updateStatus(7L, new UserStatusUpdateRequest(true)).actif()).isTrue();
+        assertThat(userService.updateStatus(7L, new UserStatusUpdateRequest(false), "admin@smartcampus.ma").actif()).isFalse();
+        assertThat(userService.updateStatus(7L, new UserStatusUpdateRequest(true), "admin@smartcampus.ma").actif()).isTrue();
     }
 
     @Test
@@ -136,6 +138,90 @@ class UserServiceTest {
 
         assertThat(user.getMotDePasse()).isEqualTo("reset-hash");
         verify(utilisateurRepository).save(user);
+    }
+
+
+    @Test
+    void specializedStudentRoleCannotBeChangedWithoutChangingItsProfile() {
+        ProfilSpecialiseTest student = new ProfilSpecialiseTest(
+                "Test", "Student", "etudiant@smartcampus.ma", "hash", Role.ETUDIANT, true
+        );
+        student.setId(7L);
+        when(utilisateurRepository.findById(7L)).thenReturn(Optional.of(student));
+
+        assertThatThrownBy(() -> userService.updateRole(
+                7L, new RoleUpdateRequest(Role.ENSEIGNANT), "admin@smartcampus.ma"
+        )).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("409 CONFLICT");
+
+        verify(utilisateurRepository, never()).save(any(Utilisateur.class));
+    }
+
+    @Test
+    void adminCannotRemoveOwnRole() {
+        Utilisateur admin = new Utilisateur(
+                "Admin", "Test", "admin@smartcampus.ma", "hash", Role.ADMIN, true
+        );
+        admin.setId(1L);
+        when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> userService.updateRole(
+                1L, new RoleUpdateRequest(Role.ENSEIGNANT), "ADMIN@smartcampus.ma"
+        )).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("409 CONFLICT");
+
+        verify(utilisateurRepository, never()).save(any(Utilisateur.class));
+    }
+
+    @Test
+    void lastActiveAdminCannotBeDemoted() {
+        Utilisateur admin = new Utilisateur(
+                "Admin", "Test", "admin@smartcampus.ma", "hash", Role.ADMIN, true
+        );
+        admin.setId(1L);
+        when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(utilisateurRepository.countByRoleAndActifTrueAndIdNot(Role.ADMIN, 1L)).thenReturn(0);
+
+        assertThatThrownBy(() -> userService.updateRole(
+                1L, new RoleUpdateRequest(Role.ENSEIGNANT), "autre-admin@smartcampus.ma"
+        )).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("409 CONFLICT");
+
+        verify(utilisateurRepository, never()).save(any(Utilisateur.class));
+    }
+
+    @Test
+    void adminCannotDeactivateTheirOwnAccount() {
+        Utilisateur admin = new Utilisateur(
+                "Admin", "Test", "admin@smartcampus.ma", "hash", Role.ADMIN, true
+        );
+        admin.setId(1L);
+        when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> userService.updateStatus(
+                1L, new UserStatusUpdateRequest(false), "admin@smartcampus.ma"
+        )).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("409 CONFLICT");
+
+        verify(utilisateurRepository, never()).save(any(Utilisateur.class));
+    }
+
+
+    @Test
+    void lastActiveAdminCannotBeDeactivated() {
+        Utilisateur admin = new Utilisateur(
+                "Admin", "Test", "admin@smartcampus.ma", "hash", Role.ADMIN, true
+        );
+        admin.setId(1L);
+        when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(utilisateurRepository.countByRoleAndActifTrueAndIdNot(Role.ADMIN, 1L)).thenReturn(0);
+
+        assertThatThrownBy(() -> userService.updateStatus(
+                1L, new UserStatusUpdateRequest(false), "autre-admin@smartcampus.ma"
+        )).isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("409 CONFLICT");
+
+        verify(utilisateurRepository, never()).save(any(Utilisateur.class));
     }
 
     private Utilisateur user(Role role, boolean active) {
