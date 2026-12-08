@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminUsersPage from './pages/AdminUsersPage';
+import AcademicHistoryPage from './pages/AcademicHistoryPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import FormationsPage from './pages/FormationsPage';
 import GradeEntryPage from './pages/GradeEntryPage';
@@ -11,6 +12,8 @@ import MyGradesPage from './pages/MyGradesPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 import StudentsPage from './pages/StudentsPage';
 import TimetablePage from './pages/TimetablePage';
+import TimetableAdminPage from './pages/TimetableAdminPage';
+import TeachersPage from './pages/TeachersPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import { getHomeRouteByRole } from './store/authSlice';
 
@@ -42,6 +45,9 @@ function App() {
           path="/admin/users"
           element={<Layout><AdminUsersPage /></Layout>}
         />
+        <Route path="/admin/enseignants" element={<Layout><TeachersPage /></Layout>} />
+        <Route path="/admin/emploi-du-temps" element={<Layout><TimetableAdminPage /></Layout>} />
+        <Route path="/admin/historique-academique" element={<Layout><AcademicHistoryPage /></Layout>} />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ENSEIGNANT']} />}>
@@ -78,6 +84,7 @@ function App() {
           path="/mes-notes"
           element={<Layout><MyGradesPage /></Layout>}
         />
+        <Route path="/historique-academique" element={<Layout><AcademicHistoryPage /></Layout>} />
       </Route>
 
       <Route element={<ProtectedRoute />}>

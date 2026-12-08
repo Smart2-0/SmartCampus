@@ -294,6 +294,26 @@ class NoteServiceTest {
     }
 
     @Test
+    void academicHistoryGroupsExistingGradesBySemesterAndCalculatesWeightedAverage() {
+        Utilisateur admin = new Utilisateur("Admin", "Test", "admin@smartcampus.ma", "hash", Role.ADMIN, true);
+        admin.setId(1L);
+        when(utilisateurRepository.findByEmail("admin@smartcampus.ma")).thenReturn(Optional.of(admin));
+        when(etudiantRepository.findById(20L)).thenReturn(Optional.of(student));
+        when(student.getCne()).thenReturn("CNE20");
+        Semestre listedSemester = semester(40L);
+        when(semestreRepository.findAll()).thenReturn(List.of(listedSemester));
+        Note existingGrade = note(13.0, 2.0, 30L);
+        when(noteRepository.findAllByEtudiantId(20L)).thenReturn(List.of(existingGrade));
+
+        var history = service.academicHistory(20L, "admin@smartcampus.ma");
+
+        assertThat(history.cne()).isEqualTo("CNE20");
+        assertThat(history.semestres()).hasSize(1);
+        assertThat(history.semestres().get(0).moyenne()).isEqualTo(13.0);
+        assertThat(history.semestres().get(0).notes()).hasSize(1);
+    }
+
+    @Test
     void teacherCanReadStudentNotesOnlyForTheirAssignedModules() {
         when(utilisateurRepository.findByEmail(TEACHER_EMAIL)).thenReturn(Optional.of(teacher));
         when(etudiantRepository.findById(20L)).thenReturn(Optional.of(student));

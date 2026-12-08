@@ -37,6 +37,10 @@ public class Module {
     @JoinColumn(name = "semestre_id", nullable = false)
     private Semestre semestre;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "enseignant_id")
+    private Utilisateur enseignant;
+
     public Module() {
     }
 
@@ -95,4 +99,7 @@ public class Module {
     public void setSemestre(Semestre semestre) {
         this.semestre = semestre;
     }
+
+    public Utilisateur getEnseignant() { return enseignant; }
+    public void setEnseignant(Utilisateur enseignant) { this.enseignant = enseignant; }
 }

@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface DashboardModuleRepository extends JpaRepository<Module, Long> {
     List<Module> findAllBySemestre_IdOrderByCodeAsc(Long semestreId);
+    List<Module> findAllByEnseignant_IdOrderByCodeAsc(Long enseignantId);
 }

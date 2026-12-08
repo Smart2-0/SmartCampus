@@ -54,6 +54,8 @@ function Layout({ children }) {
     ...(role === 'ADMIN'
       ? [{ label: 'Formations', path: '/admin/formations', icon: <MenuBookIcon /> }]
       : []),
+    ...(role === 'ADMIN' ? [{ label: 'Enseignants', path: '/admin/enseignants', icon: <PeopleIcon /> }] : []),
+    ...(role === 'ADMIN' ? [{ label: 'Planifier l’emploi du temps', path: '/admin/emploi-du-temps', icon: <EventNoteIcon /> }] : []),
     ...(role === 'ADMIN' || role === 'ENSEIGNANT'
       ? [{ label: 'Saisie des notes', path: '/notes/saisie', icon: <GradeIcon /> }]
       : []),
@@ -64,6 +66,8 @@ function Layout({ children }) {
     ...(role === 'ETUDIANT'
       ? [{ label: 'Mes notes', path: '/mes-notes', icon: <GradeIcon /> }]
       : []),
+    ...(role === 'ETUDIANT' ? [{ label: 'Historique académique', path: '/historique-academique', icon: <SchoolIcon /> }] : []),
+    ...(role === 'ADMIN' ? [{ label: 'Historique académique', path: '/admin/historique-academique', icon: <SchoolIcon /> }] : []),
     { label: 'Mot de passe', path: '/profil/mot-de-passe', icon: <KeyIcon /> },
   ];
 

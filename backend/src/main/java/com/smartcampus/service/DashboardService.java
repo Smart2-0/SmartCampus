@@ -78,6 +78,8 @@ public class DashboardService {
 
     private DashboardStatsResponse teacherStats(Utilisateur teacher) {
         Map<Long, Module> taught = new LinkedHashMap<>();
+        modules.findAllByEnseignant_IdOrderByCodeAsc(teacher.getId())
+                .forEach(module -> taught.putIfAbsent(module.getId(), module));
         seances.findTeacherSessions(teacher.getId(), null).forEach(s -> taught.putIfAbsent(s.getModule().getId(), s.getModule()));
         if (taught.isEmpty()) return new DashboardStatsResponse(Role.ENSEIGNANT.name(), null, null, null,
                 null, null, null, 0L, 0L, null, null, List.of(), null, null, null, null, null, null, Instant.now());

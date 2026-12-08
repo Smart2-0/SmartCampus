@@ -6,6 +6,8 @@ import com.smartcampus.dto.MoyenneSemestreResponse;
 import com.smartcampus.dto.NoteMutationResult;
 import com.smartcampus.dto.NoteRequest;
 import com.smartcampus.dto.NoteResponse;
+import com.smartcampus.dto.HistoriqueAcademiqueResponse;
+import com.smartcampus.dto.SemestreHistoriqueResponse;
 import com.smartcampus.dto.SemestreOptionResponse;
 import com.smartcampus.entity.Etudiant;
 import com.smartcampus.entity.Module;
@@ -74,6 +76,8 @@ public class NoteService {
             modules = moduleRepository.findAllByOrderByCodeAsc();
         } else if (currentUser.getRole() == Role.ENSEIGNANT) {
             Map<Long, Module> distinctModules = new LinkedHashMap<>();
+            moduleRepository.findAllByEnseignant_IdOrderByCodeAsc(currentUser.getId()).forEach(module ->
+                    distinctModules.putIfAbsent(module.getId(), module));
             seanceRepository.findTeacherSessions(currentUser.getId(), null).stream()
                     .map(Seance::getModule)
                     .forEach(module -> distinctModules.putIfAbsent(module.getId(), module));
@@ -152,6 +156,49 @@ public class NoteService {
     }
 
     @Transactional(readOnly = true)
+    public HistoriqueAcademiqueResponse academicHistory(Long studentId, String email) {
+        Utilisateur actor = currentUser(email);
+        Etudiant student = findActiveStudent(studentId);
+        if (actor.getRole() == Role.ETUDIANT) {
+            ensureSameUser(actor, student);
+        } else if (actor.getRole() != Role.ADMIN) {
+            throw forbidden("Seuls l'étudiant concerné et un administrateur peuvent consulter cet historique");
+        }
+
+        Map<Long, List<Note>> notesBySemester = new LinkedHashMap<>();
+        noteRepository.findAllByEtudiantId(studentId).forEach(note ->
+                notesBySemester.computeIfAbsent(note.getModule().getSemestre().getId(), ignored -> new ArrayList<>())
+                        .add(note));
+
+        List<SemestreHistoriqueResponse> semesters = semestreRepository.findAll().stream()
+                .filter(semester -> student.getFiliere() != null
+                        && semester.getFiliere().getId().equals(student.getFiliere().getId()))
+                .sorted((first, second) -> {
+                    int yearOrder = first.getAnneeUniversitaire().compareTo(second.getAnneeUniversitaire());
+                    return yearOrder == 0 ? first.getCode().compareTo(second.getCode()) : yearOrder;
+                })
+                .map(semester -> {
+                    List<Note> notes = notesBySemester.getOrDefault(semester.getId(), List.of());
+                    BigDecimal weighted = BigDecimal.ZERO;
+                    BigDecimal coefficientTotal = BigDecimal.ZERO;
+                    for (Note note : notes) {
+                        if (note.getMoyenneModule() == null) continue;
+                        BigDecimal coefficient = positiveCoefficient(note.getModule());
+                        weighted = weighted.add(BigDecimal.valueOf(note.getMoyenneModule()).multiply(coefficient));
+                        coefficientTotal = coefficientTotal.add(coefficient);
+                    }
+                    Double average = coefficientTotal.signum() == 0 ? null
+                            : round(weighted.divide(coefficientTotal, 8, RoundingMode.HALF_UP)).doubleValue();
+                    StatutDeliberation status = statusFor(average);
+                    return new SemestreHistoriqueResponse(semester.getId(), semester.getCode(),
+                            semester.getAnneeUniversitaire(), average,
+                            status == null ? null : status.name(),
+                            notes.stream().map(this::toResponse).toList());
+                }).toList();
+        return new HistoriqueAcademiqueResponse(student.getId(), fullName(student), student.getCne(), semesters);
+    }
+
+    @Transactional(readOnly = true)
     public List<SemestreOptionResponse> semestersForStudent(Long studentId, String email) {
         Utilisateur actor = currentUser(email);
         Etudiant student = findActiveStudent(studentId);
@@ -180,9 +227,11 @@ public class NoteService {
                 throw forbidden("Ce semestre ne correspond pas à votre filière");
             }
         } else if (actor.getRole() == Role.ENSEIGNANT) {
-            boolean hasAssignedModule = seanceRepository.findTeacherSessions(actor.getId(), semestreId).stream()
-                    .map(Seance::getModule)
-                    .anyMatch(module -> sameFiliere(student, module));
+            boolean hasAssignedModule = moduleRepository.findAllByEnseignant_IdOrderByCodeAsc(actor.getId()).stream()
+                    .anyMatch(module -> module.getSemestre().getId().equals(semestreId)
+                            && sameFiliere(student, module));
+            hasAssignedModule = hasAssignedModule || seanceRepository.findTeacherSessions(actor.getId(), semestreId).stream()
+                    .map(Seance::getModule).anyMatch(module -> sameFiliere(student, module));
             if (!hasAssignedModule) throw forbidden("Cet étudiant ne fait pas partie de vos modules dans ce semestre");
             notes = notes.stream().filter(note -> teaches(actor, note.getModule())).toList();
         } else if (actor.getRole() != Role.ADMIN) {
@@ -255,7 +304,8 @@ public class NoteService {
     }
 
     private boolean teaches(Utilisateur teacher, Module module) {
-        return seanceRepository.findTeacherSessions(teacher.getId(), null).stream()
+        return (module.getEnseignant() != null && module.getEnseignant().getId().equals(teacher.getId()))
+                || seanceRepository.findTeacherSessions(teacher.getId(), null).stream()
                 .anyMatch(session -> session.getModule().getId().equals(module.getId()));
     }
 

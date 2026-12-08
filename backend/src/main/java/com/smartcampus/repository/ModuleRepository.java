@@ -8,6 +8,7 @@ import java.util.List;
 public interface ModuleRepository extends JpaRepository<Module, Long> {
 
     List<Module> findBySemestreId(Long semestreId);
+    List<Module> findBySemestreIdOrderByCodeAsc(Long semestreId);
 
     List<Module> findBySemestreFiliereId(Long filiereId);
 
@@ -19,4 +20,6 @@ public interface ModuleRepository extends JpaRepository<Module, Long> {
 
     boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
     List<Module> findAllByOrderByCodeAsc();
+
+    List<Module> findAllByEnseignant_IdOrderByCodeAsc(Long enseignantId);
 }
