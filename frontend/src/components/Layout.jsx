@@ -19,9 +19,11 @@ import {
   Typography,
 } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import MenuIcon from '@mui/icons-material/Menu';
+import PeopleIcon from '@mui/icons-material/People';
 import SchoolIcon from '@mui/icons-material/School';
 import { getHomeRouteByRole, logout } from '../store/authSlice';
 
@@ -42,12 +44,16 @@ function Layout({ children }) {
 
   const roleMeta = ROLE_LABELS[role] || { label: role || 'Utilisateur', color: 'default' };
   const homePath = getHomeRouteByRole(role);
-
   const navItems = [
-    { label: 'Tableau de bord', path: homePath, icon: DashboardIcon },
-    ...(role === 'ADMIN'
-      ? [{ label: 'Formations', path: '/admin/formations', icon: MenuBookIcon }]
+    { label: 'Tableau de bord', path: homePath, icon: <DashboardIcon /> },
+    ...(role === 'ADMIN' || role === 'ENSEIGNANT'
+      ? [{ label: 'Étudiants', path: '/etudiants', icon: <SchoolIcon /> }]
       : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Formations', path: '/admin/formations', icon: <MenuBookIcon /> }]
+      : []),
+    ...(role === 'ADMIN' ? [{ label: 'Gestion des comptes', path: '/admin/users', icon: <PeopleIcon /> }] : []),
+    { label: 'Mot de passe', path: '/profil/mot-de-passe', icon: <KeyIcon /> },
   ];
 
   const handleNavigate = (path) => {
@@ -70,20 +76,17 @@ function Layout({ children }) {
       </Toolbar>
       <Divider />
       <List>
-        {navItems.map((item) => {
-          const IconComponent = item.icon;
-          const isSelected = location.pathname === item.path;
-          return (
-            <ListItem key={item.path} disablePadding>
-              <ListItemButton selected={isSelected} onClick={() => handleNavigate(item.path)}>
-                <ListItemIcon>
-                  <IconComponent color={isSelected ? 'primary' : 'inherit'} />
-                </ListItemIcon>
-                <ListItemText primary={item.label} />
-              </ListItemButton>
-            </ListItem>
-          );
-        })}
+        {navItems.map((item) => (
+          <ListItem key={item.path} disablePadding>
+            <ListItemButton
+              selected={location.pathname === item.path}
+              onClick={() => handleNavigate(item.path)}
+            >
+              <ListItemIcon>{item.icon}</ListItemIcon>
+              <ListItemText primary={item.label} />
+            </ListItemButton>
+          </ListItem>
+        ))}
       </List>
     </Box>
   );
@@ -93,8 +96,8 @@ function Layout({ children }) {
       <AppBar
         position="fixed"
         sx={{
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-          ml: { md: `${DRAWER_WIDTH}px` },
+          width: { md: 'calc(100% - ' + DRAWER_WIDTH + 'px)' },
+          ml: { md: DRAWER_WIDTH + 'px' },
         }}
       >
         <Toolbar>
@@ -163,7 +166,7 @@ function Layout({ children }) {
         sx={{
           flexGrow: 1,
           p: 3,
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          width: { md: 'calc(100% - ' + DRAWER_WIDTH + 'px)' },
         }}
       >
         <Toolbar />

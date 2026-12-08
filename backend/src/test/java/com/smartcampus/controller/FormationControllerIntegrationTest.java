@@ -240,9 +240,9 @@ class FormationControllerIntegrationTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.errors.code").isNotEmpty())
-                .andExpect(jsonPath("$.errors.coefficient").isNotEmpty())
-                .andExpect(jsonPath("$.errors.credits").isNotEmpty());
+                .andExpect(jsonPath("$.validationErrors.code").isNotEmpty())
+                .andExpect(jsonPath("$.validationErrors.coefficient").isNotEmpty())
+                .andExpect(jsonPath("$.validationErrors.credits").isNotEmpty());
 
         // 409 Conflict sur doublon de filiere (ILSI deja insere par DataSeeder)
         mockMvc.perform(post("/api/filieres")

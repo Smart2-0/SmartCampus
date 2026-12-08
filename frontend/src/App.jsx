@@ -2,9 +2,12 @@ import { useSelector } from 'react-redux';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminUsersPage from './pages/AdminUsersPage';
+import ChangePasswordPage from './pages/ChangePasswordPage';
 import FormationsPage from './pages/FormationsPage';
 import LoginPage from './pages/LoginPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
+import StudentsPage from './pages/StudentsPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import { getHomeRouteByRole } from './store/authSlice';
 
@@ -26,41 +29,43 @@ function App() {
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
         <Route
           path="/admin"
-          element={
-            <Layout>
-              <RoleDashboardPage />
-            </Layout>
-          }
+          element={<Layout><RoleDashboardPage /></Layout>}
         />
         <Route
           path="/admin/formations"
-          element={
-            <Layout>
-              <FormationsPage />
-            </Layout>
-          }
+          element={<Layout><FormationsPage /></Layout>}
+        />
+        <Route
+          path="/admin/users"
+          element={<Layout><AdminUsersPage /></Layout>}
+        />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ENSEIGNANT']} />}>
+        <Route
+          path="/etudiants"
+          element={<Layout><StudentsPage /></Layout>}
         />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['ENSEIGNANT']} />}>
         <Route
           path="/enseignant"
-          element={
-            <Layout>
-              <RoleDashboardPage />
-            </Layout>
-          }
+          element={<Layout><RoleDashboardPage /></Layout>}
         />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['ETUDIANT']} />}>
         <Route
           path="/etudiant"
-          element={
-            <Layout>
-              <RoleDashboardPage />
-            </Layout>
-          }
+          element={<Layout><RoleDashboardPage /></Layout>}
+        />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route
+          path="/profil/mot-de-passe"
+          element={<Layout><ChangePasswordPage /></Layout>}
         />
       </Route>
 
