@@ -96,8 +96,8 @@ class AuthControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.email").isNotEmpty())
-                .andExpect(jsonPath("$.errors.motDePasse").isNotEmpty());
+                .andExpect(jsonPath("$.validationErrors.email").isNotEmpty())
+                .andExpect(jsonPath("$.validationErrors.motDePasse").isNotEmpty());
     }
 
     @Test
@@ -124,7 +124,7 @@ class AuthControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("Ce compte utilisateur est desactive"));
+                .andExpect(jsonPath("$.message").value("Ce compte utilisateur est désactivé"));
     }
 
     @Test

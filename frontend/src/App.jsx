@@ -2,6 +2,8 @@ import { useSelector } from 'react-redux';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminUsersPage from './pages/AdminUsersPage';
+import ChangePasswordPage from './pages/ChangePasswordPage';
 import LoginPage from './pages/LoginPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
@@ -25,33 +27,32 @@ function App() {
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
         <Route
           path="/admin"
-          element={
-            <Layout>
-              <RoleDashboardPage />
-            </Layout>
-          }
+          element={<Layout><RoleDashboardPage /></Layout>}
+        />
+        <Route
+          path="/admin/users"
+          element={<Layout><AdminUsersPage /></Layout>}
         />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['ENSEIGNANT']} />}>
         <Route
           path="/enseignant"
-          element={
-            <Layout>
-              <RoleDashboardPage />
-            </Layout>
-          }
+          element={<Layout><RoleDashboardPage /></Layout>}
         />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['ETUDIANT']} />}>
         <Route
           path="/etudiant"
-          element={
-            <Layout>
-              <RoleDashboardPage />
-            </Layout>
-          }
+          element={<Layout><RoleDashboardPage /></Layout>}
+        />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route
+          path="/profil/mot-de-passe"
+          element={<Layout><ChangePasswordPage /></Layout>}
         />
       </Route>
 
