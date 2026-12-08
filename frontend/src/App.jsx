@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import FormationsPage from './pages/FormationsPage';
 import LoginPage from './pages/LoginPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
@@ -28,6 +29,14 @@ function App() {
           element={
             <Layout>
               <RoleDashboardPage />
+            </Layout>
+          }
+        />
+        <Route
+          path="/admin/formations"
+          element={
+            <Layout>
+              <FormationsPage />
             </Layout>
           }
         />

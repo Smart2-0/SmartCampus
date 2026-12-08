@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AppBar,
   Box,
@@ -20,6 +20,7 @@ import {
 } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import LogoutIcon from '@mui/icons-material/Logout';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
 import MenuIcon from '@mui/icons-material/Menu';
 import SchoolIcon from '@mui/icons-material/School';
 import { getHomeRouteByRole, logout } from '../store/authSlice';
@@ -37,9 +38,22 @@ function Layout({ children }) {
   const { user, role } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const roleMeta = ROLE_LABELS[role] || { label: role || 'Utilisateur', color: 'default' };
   const homePath = getHomeRouteByRole(role);
+
+  const navItems = [
+    { label: 'Tableau de bord', path: homePath, icon: DashboardIcon },
+    ...(role === 'ADMIN'
+      ? [{ label: 'Formations', path: '/admin/formations', icon: MenuBookIcon }]
+      : []),
+  ];
+
+  const handleNavigate = (path) => {
+    navigate(path);
+    setMobileOpen(false);
+  };
 
   const handleLogout = () => {
     dispatch(logout());
@@ -50,20 +64,26 @@ function Layout({ children }) {
     <Box>
       <Toolbar sx={{ gap: 1 }}>
         <SchoolIcon color="primary" />
-        <Typography variant="h6" fontWeight={700} noWrap>
+        <Typography variant="h6" fontWeight={700} color="#1E293B" noWrap>
           SmartCampus
         </Typography>
       </Toolbar>
       <Divider />
       <List>
-        <ListItem disablePadding>
-          <ListItemButton selected onClick={() => navigate(homePath)}>
-            <ListItemIcon>
-              <DashboardIcon color="primary" />
-            </ListItemIcon>
-            <ListItemText primary="Tableau de bord" />
-          </ListItemButton>
-        </ListItem>
+        {navItems.map((item) => {
+          const IconComponent = item.icon;
+          const isSelected = location.pathname === item.path;
+          return (
+            <ListItem key={item.path} disablePadding>
+              <ListItemButton selected={isSelected} onClick={() => handleNavigate(item.path)}>
+                <ListItemIcon>
+                  <IconComponent color={isSelected ? 'primary' : 'inherit'} />
+                </ListItemIcon>
+                <ListItemText primary={item.label} />
+              </ListItemButton>
+            </ListItem>
+          );
+        })}
       </List>
     </Box>
   );
