@@ -135,6 +135,20 @@
                         <configuration>
                             <rules>
                                 <rule>
+                                    <element>CLASS</element>
+                                    <includes>
+                                        <include>com.smartcampus.service.NoteService</include>
+                                        <include>com.smartcampus.service.UserService</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.75</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                                <rule>
                                     <element>BUNDLE</element>
                                     <limits>
                                         <limit>

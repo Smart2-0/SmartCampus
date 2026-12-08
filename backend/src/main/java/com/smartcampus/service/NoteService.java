@@ -21,6 +21,7 @@ import com.smartcampus.repository.NoteRepository;
 import com.smartcampus.repository.SeanceRepository;
 import com.smartcampus.repository.SemestreRepository;
 import com.smartcampus.repository.UtilisateurRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,8 +38,10 @@ import java.util.Map;
 @Service("noteService")
 @Transactional
 public class NoteService {
-    private static final BigDecimal CC_WEIGHT = new BigDecimal("0.40");
-    private static final BigDecimal EXAM_WEIGHT = new BigDecimal("0.60");
+    @Value("${smartcampus.grades.cc-weight:0.40}")
+    private BigDecimal ccWeight = new BigDecimal("0.40");
+    @Value("${smartcampus.grades.exam-weight:0.60}")
+    private BigDecimal examWeight = new BigDecimal("0.60");
     private static final BigDecimal ADMISSION_THRESHOLD = new BigDecimal("12.00");
     private static final BigDecimal RESIT_THRESHOLD = new BigDecimal("8.00");
 
@@ -205,8 +208,11 @@ public class NoteService {
     public Double calculerMoyenneModule(Double noteCC, Double noteExamen) {
         validateScores(noteCC, noteExamen);
         if (noteCC == null || noteExamen == null) return null;
-        BigDecimal average = BigDecimal.valueOf(noteCC).multiply(CC_WEIGHT)
-                .add(BigDecimal.valueOf(noteExamen).multiply(EXAM_WEIGHT));
+        if (ccWeight.add(examWeight).compareTo(BigDecimal.ONE) != 0) {
+            throw new IllegalStateException("Les coefficients CC et examen doivent totaliser 1.00");
+        }
+        BigDecimal average = BigDecimal.valueOf(noteCC).multiply(ccWeight)
+                .add(BigDecimal.valueOf(noteExamen).multiply(examWeight));
         return round(average).doubleValue();
     }
 
