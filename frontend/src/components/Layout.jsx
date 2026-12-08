@@ -23,6 +23,7 @@ import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuIcon from '@mui/icons-material/Menu';
 import PeopleIcon from '@mui/icons-material/People';
+import EventNoteIcon from '@mui/icons-material/EventNote';
 import SchoolIcon from '@mui/icons-material/School';
 import { getHomeRouteByRole, logout } from '../store/authSlice';
 
@@ -49,6 +50,9 @@ function Layout({ children }) {
       ? [{ label: 'Étudiants', path: '/etudiants', icon: <SchoolIcon /> }]
       : []),
     ...(role === 'ADMIN' ? [{ label: 'Gestion des comptes', path: '/admin/users', icon: <PeopleIcon /> }] : []),
+    ...(role === 'ENSEIGNANT' || role === 'ETUDIANT'
+      ? [{ label: 'Emploi du temps', path: '/emploi-du-temps', icon: <EventNoteIcon /> }]
+      : []),
     { label: 'Mot de passe', path: '/profil/mot-de-passe', icon: <KeyIcon /> },
   ];
 
