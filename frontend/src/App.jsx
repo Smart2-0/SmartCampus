@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminUsersPage from './pages/AdminUsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import FormationsPage from './pages/FormationsPage';
 import LoginPage from './pages/LoginPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 import StudentsPage from './pages/StudentsPage';
@@ -29,6 +30,10 @@ function App() {
         <Route
           path="/admin"
           element={<Layout><RoleDashboardPage /></Layout>}
+        />
+        <Route
+          path="/admin/formations"
+          element={<Layout><FormationsPage /></Layout>}
         />
         <Route
           path="/admin/users"

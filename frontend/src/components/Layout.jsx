@@ -21,6 +21,7 @@ import {
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
 import MenuIcon from '@mui/icons-material/Menu';
 import PeopleIcon from '@mui/icons-material/People';
 import SchoolIcon from '@mui/icons-material/School';
@@ -48,9 +49,17 @@ function Layout({ children }) {
     ...(role === 'ADMIN' || role === 'ENSEIGNANT'
       ? [{ label: 'Étudiants', path: '/etudiants', icon: <SchoolIcon /> }]
       : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Formations', path: '/admin/formations', icon: <MenuBookIcon /> }]
+      : []),
     ...(role === 'ADMIN' ? [{ label: 'Gestion des comptes', path: '/admin/users', icon: <PeopleIcon /> }] : []),
     { label: 'Mot de passe', path: '/profil/mot-de-passe', icon: <KeyIcon /> },
   ];
+
+  const handleNavigate = (path) => {
+    navigate(path);
+    setMobileOpen(false);
+  };
 
   const handleLogout = () => {
     dispatch(logout());
@@ -61,7 +70,7 @@ function Layout({ children }) {
     <Box>
       <Toolbar sx={{ gap: 1 }}>
         <SchoolIcon color="primary" />
-        <Typography variant="h6" fontWeight={700} noWrap>
+        <Typography variant="h6" fontWeight={700} color="#1E293B" noWrap>
           SmartCampus
         </Typography>
       </Toolbar>
@@ -71,10 +80,7 @@ function Layout({ children }) {
           <ListItem key={item.path} disablePadding>
             <ListItemButton
               selected={location.pathname === item.path}
-              onClick={() => {
-                navigate(item.path);
-                setMobileOpen(false);
-              }}
+              onClick={() => handleNavigate(item.path)}
             >
               <ListItemIcon>{item.icon}</ListItemIcon>
               <ListItemText primary={item.label} />
