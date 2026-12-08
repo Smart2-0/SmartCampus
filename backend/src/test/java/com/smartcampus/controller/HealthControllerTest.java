@@ -35,6 +35,6 @@ class HealthControllerTest {
     @Test
     void protectedEndpointWithoutAuthIsRejected() throws Exception {
         mockMvc.perform(get("/api/etudiants"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }
