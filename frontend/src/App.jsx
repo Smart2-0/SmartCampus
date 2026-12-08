@@ -6,6 +6,7 @@ import AdminUsersPage from './pages/AdminUsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import LoginPage from './pages/LoginPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
+import StudentsPage from './pages/StudentsPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import { getHomeRouteByRole } from './store/authSlice';
 
@@ -32,6 +33,13 @@ function App() {
         <Route
           path="/admin/users"
           element={<Layout><AdminUsersPage /></Layout>}
+        />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ENSEIGNANT']} />}>
+        <Route
+          path="/etudiants"
+          element={<Layout><StudentsPage /></Layout>}
         />
       </Route>
 

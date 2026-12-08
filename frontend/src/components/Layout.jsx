@@ -45,6 +45,9 @@ function Layout({ children }) {
   const homePath = getHomeRouteByRole(role);
   const navItems = [
     { label: 'Tableau de bord', path: homePath, icon: <DashboardIcon /> },
+    ...(role === 'ADMIN' || role === 'ENSEIGNANT'
+      ? [{ label: 'Étudiants', path: '/etudiants', icon: <SchoolIcon /> }]
+      : []),
     ...(role === 'ADMIN' ? [{ label: 'Gestion des comptes', path: '/admin/users', icon: <PeopleIcon /> }] : []),
     { label: 'Mot de passe', path: '/profil/mot-de-passe', icon: <KeyIcon /> },
   ];
