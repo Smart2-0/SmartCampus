@@ -130,10 +130,10 @@ class AuthControllerIntegrationTest {
     @Test
     void meWithoutOrWithInvalidTokenIsRejected() throws Exception {
         mockMvc.perform(get("/api/auth/me"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/api/auth/me")
                         .header("Authorization", "Bearer invalid.jwt.token"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

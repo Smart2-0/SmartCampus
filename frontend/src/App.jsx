@@ -4,7 +4,9 @@ import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminUsersPage from './pages/AdminUsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import GradeEntryPage from './pages/GradeEntryPage';
 import LoginPage from './pages/LoginPage';
+import MyGradesPage from './pages/MyGradesPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 import StudentsPage from './pages/StudentsPage';
 import TimetablePage from './pages/TimetablePage';
@@ -42,6 +44,10 @@ function App() {
           path="/etudiants"
           element={<Layout><StudentsPage /></Layout>}
         />
+        <Route
+          path="/notes/saisie"
+          element={<Layout><GradeEntryPage /></Layout>}
+        />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['ENSEIGNANT']} />}>
@@ -62,6 +68,10 @@ function App() {
         <Route
           path="/etudiant"
           element={<Layout><RoleDashboardPage /></Layout>}
+        />
+        <Route
+          path="/mes-notes"
+          element={<Layout><MyGradesPage /></Layout>}
         />
       </Route>
 
