@@ -1,0 +1,32 @@
+package com.smartcampus.repository;
+
+import com.smartcampus.entity.Etudiant;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+
+public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
+    Optional<Etudiant> findByEmail(String email);
+
+    boolean existsByCne(String cne);
+
+    boolean existsByCneAndIdNot(String cne, Long id);
+
+    @Query("""
+            select e from Etudiant e
+            where e.actif = true
+              and (:filiereId is null or e.filiere.id = :filiereId)
+              and (:search is null or :search = ''
+                   or lower(e.cne) like lower(concat('%', :search, '%'))
+                   or lower(e.nom) like lower(concat('%', :search, '%'))
+                   or lower(e.prenom) like lower(concat('%', :search, '%'))
+                   or lower(e.email) like lower(concat('%', :search, '%')))
+            """)
+    Page<Etudiant> search(@Param("search") String search,
+                          @Param("filiereId") Long filiereId,
+                          Pageable pageable);
+}
