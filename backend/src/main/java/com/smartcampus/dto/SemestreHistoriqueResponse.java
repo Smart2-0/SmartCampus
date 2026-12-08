@@ -6,6 +6,8 @@ public record SemestreHistoriqueResponse(
         Long semestreId,
         String code,
         String anneeUniversitaire,
+        String filiereCode,
+        String filiereIntitule,
         Double moyenne,
         String statut,
         List<NoteResponse> notes

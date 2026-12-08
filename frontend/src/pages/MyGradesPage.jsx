@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
+import DownloadIcon from '@mui/icons-material/Download';
 import {
   Alert,
   Box,
+  Button,
   Card,
   CardContent,
   Chip,
@@ -35,6 +37,7 @@ function MyGradesPage() {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -74,6 +77,27 @@ function MyGradesPage() {
     return () => { active = false; };
   }, [semesterId, user?.id]);
 
+  const downloadTranscript = async () => {
+    if (!user?.id) return;
+    setDownloading(true);
+    setError('');
+    try {
+      const { data } = await axiosClient.get(`/notes/releve/${user.id}/pdf`, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `releve-notes-${user.id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      setError('Impossible de télécharger le relevé PDF. Réessayez dans un instant.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <Stack spacing={3}>
       <Box>
@@ -81,15 +105,21 @@ function MyGradesPage() {
         <Typography color="text.secondary">Moyennes calculées selon le barème 40/60, puis pondérées par les coefficients.</Typography>
       </Box>
       {error && <Alert severity="error">{error}</Alert>}
-      <TextField select label="Semestre" value={semesterId} onChange={(event) => setSemesterId(event.target.value)}
-        disabled={semesters.length === 0} sx={{ maxWidth: 360 }}>
-        {semesters.length === 0 && <MenuItem value="">Aucun semestre</MenuItem>}
-        {semesters.map((semester) => (
-          <MenuItem key={semester.id} value={String(semester.id)}>
-            {semester.code} — {semester.anneeUniversitaire}
-          </MenuItem>
-        ))}
-      </TextField>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
+        <TextField select label="Semestre" value={semesterId} onChange={(event) => setSemesterId(event.target.value)}
+          disabled={semesters.length === 0} sx={{ maxWidth: 360, flexGrow: 1 }}>
+          {semesters.length === 0 && <MenuItem value="">Aucun semestre</MenuItem>}
+          {semesters.map((semester) => (
+            <MenuItem key={semester.id} value={String(semester.id)}>
+              {semester.code} — {semester.anneeUniversitaire}
+            </MenuItem>
+          ))}
+        </TextField>
+        <Button variant="outlined" startIcon={<DownloadIcon />} disabled={!user?.id || downloading}
+          onClick={downloadTranscript}>
+          {downloading ? 'Téléchargement…' : 'Télécharger le relevé PDF'}
+        </Button>
+      </Stack>
       {loading ? <Box display="flex" justifyContent="center" py={6}><CircularProgress /></Box> : !error && !semesters.length ? (
         <Alert severity="info">Aucun semestre n’est encore associé à votre filière.</Alert>
       ) : summary ? (

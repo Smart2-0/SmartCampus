@@ -314,6 +314,33 @@ class NoteServiceTest {
     }
 
     @Test
+    void academicHistoryRetainsSemestersFromGradesInAPreviousFiliere() {
+        Utilisateur admin = new Utilisateur("Admin", "Test", "admin@smartcampus.ma", "hash", Role.ADMIN, true);
+        admin.setId(1L);
+        when(utilisateurRepository.findByEmail("admin@smartcampus.ma")).thenReturn(Optional.of(admin));
+        when(etudiantRepository.findById(20L)).thenReturn(Optional.of(student));
+        Semestre currentSemester = semester(40L);
+        when(semestreRepository.findAll()).thenReturn(List.of(currentSemester));
+
+        Semestre oldSemester = semester(39L, filiere(8L));
+        Module oldModule = module(39L, 1.0);
+        when(oldModule.getSemestre()).thenReturn(oldSemester);
+        Note oldGrade = mock(Note.class);
+        when(oldGrade.getEtudiant()).thenReturn(student);
+        when(oldGrade.getModule()).thenReturn(oldModule);
+        when(oldGrade.getMoyenneModule()).thenReturn(14.0);
+        when(oldGrade.getNoteCC()).thenReturn(13.0);
+        when(oldGrade.getNoteExamen()).thenReturn(14.0);
+        when(oldGrade.getStatutDeliberation()).thenReturn(StatutDeliberation.ADMIS);
+        when(noteRepository.findAllByEtudiantId(20L)).thenReturn(List.of(oldGrade));
+
+        var history = service.academicHistory(20L, "admin@smartcampus.ma");
+
+        assertThat(history.semestres()).hasSize(2);
+        assertThat(history.semestres()).extracting("filiereCode").contains("GL");
+    }
+
+    @Test
     void teacherCanReadStudentNotesOnlyForTheirAssignedModules() {
         when(utilisateurRepository.findByEmail(TEACHER_EMAIL)).thenReturn(Optional.of(teacher));
         when(etudiantRepository.findById(20L)).thenReturn(Optional.of(student));
@@ -381,6 +408,7 @@ class NoteServiceTest {
         Filiere result = mock(Filiere.class);
         when(result.getId()).thenReturn(id);
         when(result.getIntitule()).thenReturn("ILSI");
+        when(result.getCode()).thenReturn(id == 7L ? "ILSI" : "GL");
         return result;
     }
 }

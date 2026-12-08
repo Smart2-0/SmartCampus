@@ -43,6 +43,7 @@ export default function AcademicHistoryPage() {
       {history.semestres.length === 0 && <Alert severity="info">Aucune note ou donnée de semestre n'est encore enregistrée.</Alert>}
       {history.semestres.map((semester) => <Card key={semester.semestreId} variant="outlined"><CardContent>
         <Typography variant="h6">{semester.code} · {semester.anneeUniversitaire}</Typography>
+        <Typography variant="body2" color="text.secondary">Filière : {semester.filiereCode} — {semester.filiereIntitule}</Typography>
         <Typography color="text.secondary">Moyenne : {semester.moyenne ?? 'Non calculée'} · Décision : {semester.statut || 'En attente'}</Typography>
         <Table size="small" sx={{ mt: 2 }}><TableHead><TableRow><TableCell>Module</TableCell><TableCell>CC</TableCell><TableCell>Examen</TableCell><TableCell>Moyenne</TableCell><TableCell>Statut</TableCell></TableRow></TableHead>
           <TableBody>{semester.notes.map((note) => <TableRow key={note.id}><TableCell>{note.moduleCode} — {note.moduleIntitule}</TableCell><TableCell>{note.noteCC ?? '—'}</TableCell><TableCell>{note.noteExamen ?? '—'}</TableCell><TableCell>{note.moyenneModule ?? '—'}</TableCell><TableCell>{note.statutDeliberation || 'En attente'}</TableCell></TableRow>)}</TableBody>

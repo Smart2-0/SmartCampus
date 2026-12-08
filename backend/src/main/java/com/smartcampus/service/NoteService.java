@@ -165,17 +165,29 @@ public class NoteService {
             throw forbidden("Seuls l'étudiant concerné et un administrateur peuvent consulter cet historique");
         }
 
+        List<Note> studentNotes = noteRepository.findAllByEtudiantId(studentId);
         Map<Long, List<Note>> notesBySemester = new LinkedHashMap<>();
-        noteRepository.findAllByEtudiantId(studentId).forEach(note ->
+        studentNotes.forEach(note ->
                 notesBySemester.computeIfAbsent(note.getModule().getSemestre().getId(), ignored -> new ArrayList<>())
                         .add(note));
 
-        List<SemestreHistoriqueResponse> semesters = semestreRepository.findAll().stream()
+        Map<Long, Semestre> semestersById = new LinkedHashMap<>();
+        semestreRepository.findAll().stream()
                 .filter(semester -> student.getFiliere() != null
                         && semester.getFiliere().getId().equals(student.getFiliere().getId()))
+                .forEach(semester -> semestersById.putIfAbsent(semester.getId(), semester));
+        studentNotes.forEach(note -> {
+            Semestre semester = note.getModule().getSemestre();
+            semestersById.putIfAbsent(semester.getId(), semester);
+        });
+
+        List<SemestreHistoriqueResponse> semesters = semestersById.values().stream()
                 .sorted((first, second) -> {
                     int yearOrder = first.getAnneeUniversitaire().compareTo(second.getAnneeUniversitaire());
-                    return yearOrder == 0 ? first.getCode().compareTo(second.getCode()) : yearOrder;
+                    if (yearOrder != 0) return yearOrder;
+                    int semesterOrder = first.getCode().compareTo(second.getCode());
+                    if (semesterOrder != 0) return semesterOrder;
+                    return first.getFiliere().getCode().compareTo(second.getFiliere().getCode());
                 })
                 .map(semester -> {
                     List<Note> notes = notesBySemester.getOrDefault(semester.getId(), List.of());
@@ -191,7 +203,8 @@ public class NoteService {
                             : round(weighted.divide(coefficientTotal, 8, RoundingMode.HALF_UP)).doubleValue();
                     StatutDeliberation status = statusFor(average);
                     return new SemestreHistoriqueResponse(semester.getId(), semester.getCode(),
-                            semester.getAnneeUniversitaire(), average,
+                            semester.getAnneeUniversitaire(), semester.getFiliere().getCode(),
+                            semester.getFiliere().getIntitule(), average,
                             status == null ? null : status.name(),
                             notes.stream().map(this::toResponse).toList());
                 }).toList();
