@@ -21,6 +21,7 @@ import {
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
 import MenuIcon from '@mui/icons-material/Menu';
 import PeopleIcon from '@mui/icons-material/People';
 import EventNoteIcon from '@mui/icons-material/EventNote';
@@ -50,6 +51,9 @@ function Layout({ children }) {
     ...(role === 'ADMIN' || role === 'ENSEIGNANT'
       ? [{ label: 'Étudiants', path: '/etudiants', icon: <SchoolIcon /> }]
       : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Formations', path: '/admin/formations', icon: <MenuBookIcon /> }]
+      : []),
     ...(role === 'ADMIN' || role === 'ENSEIGNANT'
       ? [{ label: 'Saisie des notes', path: '/notes/saisie', icon: <GradeIcon /> }]
       : []),
@@ -63,6 +67,11 @@ function Layout({ children }) {
     { label: 'Mot de passe', path: '/profil/mot-de-passe', icon: <KeyIcon /> },
   ];
 
+  const handleNavigate = (path) => {
+    navigate(path);
+    setMobileOpen(false);
+  };
+
   const handleLogout = () => {
     dispatch(logout());
     navigate('/login', { replace: true });
@@ -72,7 +81,7 @@ function Layout({ children }) {
     <Box>
       <Toolbar sx={{ gap: 1 }}>
         <SchoolIcon color="primary" />
-        <Typography variant="h6" fontWeight={700} noWrap>
+        <Typography variant="h6" fontWeight={700} color="#1E293B" noWrap>
           SmartCampus
         </Typography>
       </Toolbar>
@@ -82,10 +91,7 @@ function Layout({ children }) {
           <ListItem key={item.path} disablePadding>
             <ListItemButton
               selected={location.pathname === item.path}
-              onClick={() => {
-                navigate(item.path);
-                setMobileOpen(false);
-              }}
+              onClick={() => handleNavigate(item.path)}
             >
               <ListItemIcon>{item.icon}</ListItemIcon>
               <ListItemText primary={item.label} />
@@ -182,3 +188,4 @@ function Layout({ children }) {
 }
 
 export default Layout;
+

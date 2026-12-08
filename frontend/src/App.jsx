@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminUsersPage from './pages/AdminUsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import FormationsPage from './pages/FormationsPage';
 import GradeEntryPage from './pages/GradeEntryPage';
 import LoginPage from './pages/LoginPage';
 import MyGradesPage from './pages/MyGradesPage';
@@ -32,6 +33,10 @@ function App() {
         <Route
           path="/admin"
           element={<Layout><RoleDashboardPage /></Layout>}
+        />
+        <Route
+          path="/admin/formations"
+          element={<Layout><FormationsPage /></Layout>}
         />
         <Route
           path="/admin/users"
@@ -88,3 +93,4 @@ function App() {
 }
 
 export default App;
+

@@ -10,17 +10,21 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+/**
+ * Entite representant un module d'enseignement rattache a un semestre.
+ */
 @Entity
 @Table(name = "modules")
 public class Module {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, unique = true, length = 30)
     private String code;
 
-    @Column(nullable = false, length = 120)
+    @Column(nullable = false, length = 150)
     private String intitule;
 
     @Column(nullable = false)
@@ -33,7 +37,8 @@ public class Module {
     @JoinColumn(name = "semestre_id", nullable = false)
     private Semestre semestre;
 
-    protected Module() { }
+    public Module() {
+    }
 
     public Module(String code, String intitule, Double coefficient, Integer credits, Semestre semestre) {
         this.code = code;
@@ -43,10 +48,51 @@ public class Module {
         this.semestre = semestre;
     }
 
-    public Long getId() { return id; }
-    public String getCode() { return code; }
-    public String getIntitule() { return intitule; }
-    public Double getCoefficient() { return coefficient; }
-    public Integer getCredits() { return credits; }
-    public Semestre getSemestre() { return semestre; }
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public void setCode(String code) {
+        this.code = code;
+    }
+
+    public String getIntitule() {
+        return intitule;
+    }
+
+    public void setIntitule(String intitule) {
+        this.intitule = intitule;
+    }
+
+    public Double getCoefficient() {
+        return coefficient;
+    }
+
+    public void setCoefficient(Double coefficient) {
+        this.coefficient = coefficient;
+    }
+
+    public Integer getCredits() {
+        return credits;
+    }
+
+    public void setCredits(Integer credits) {
+        this.credits = credits;
+    }
+
+    public Semestre getSemestre() {
+        return semestre;
+    }
+
+    public void setSemestre(Semestre semestre) {
+        this.semestre = semestre;
+    }
 }
