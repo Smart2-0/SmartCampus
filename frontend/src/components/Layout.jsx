@@ -19,6 +19,7 @@ import {
   Typography,
 } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import HistoryEduIcon from '@mui/icons-material/HistoryEdu';
 import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
@@ -51,6 +52,12 @@ function Layout({ children }) {
       : []),
     ...(role === 'ADMIN'
       ? [{ label: 'Formations', path: '/admin/formations', icon: <MenuBookIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Historique académique', path: '/admin/historique-academique', icon: <HistoryEduIcon /> }]
+      : []),
+    ...(role === 'ETUDIANT'
+      ? [{ label: 'Mon historique', path: '/historique-academique', icon: <HistoryEduIcon /> }]
       : []),
     ...(role === 'ADMIN' ? [{ label: 'Gestion des comptes', path: '/admin/users', icon: <PeopleIcon /> }] : []),
     { label: 'Mot de passe', path: '/profil/mot-de-passe', icon: <KeyIcon /> },

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import HistoryEduIcon from '@mui/icons-material/HistoryEdu';
 import {
   Alert,
   Box,
@@ -31,6 +33,7 @@ function Detail({ label, value }) {
 export default function StudentDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { role } = useSelector((state) => state.auth);
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -70,7 +73,15 @@ export default function StudentDetailPage() {
               <Typography variant="h4" fontWeight={700}>Fiche étudiant</Typography>
               <Typography color="text.secondary">{student.prenom} {student.nom} · CNE {student.cne}</Typography>
             </Box>
-            <Chip label={student.actif ? 'Compte actif' : 'Compte inactif'} color={student.actif ? 'success' : 'default'} />
+            <Stack direction="row" alignItems="center" gap={1}>
+              <Chip label={student.actif ? 'Compte actif' : 'Compte inactif'} color={student.actif ? 'success' : 'default'} />
+              {role === 'ADMIN' && (
+                <Button variant="outlined" startIcon={<HistoryEduIcon />}
+                  onClick={() => navigate('/etudiants/' + student.id + '/historique')}>
+                  Historique académique
+                </Button>
+              )}
+            </Stack>
           </Stack>
 
           <Card variant="outlined">

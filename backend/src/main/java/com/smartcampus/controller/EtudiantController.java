@@ -40,9 +40,14 @@ public class EtudiantController {
     public ResponseEntity<Page<EtudiantResponse>> list(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long filiereId,
-            @PageableDefault(size = 10, sort = "nom", direction = Sort.Direction.ASC) Pageable pageable
+            @RequestParam(defaultValue = "false") boolean inclureInactifs,
+            @PageableDefault(size = 10, sort = "nom", direction = Sort.Direction.ASC) Pageable pageable,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(etudiantService.list(search, filiereId, pageable));
+        // Seul l'Admin peut voir les dossiers desactives (consultation de leur historique, reactivation).
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return ResponseEntity.ok(etudiantService.list(search, filiereId, inclureInactifs && admin, pageable));
     }
 
     @GetMapping("/{id}")

@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import AcademicHistoryPage from './pages/AcademicHistoryPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import FormationsPage from './pages/FormationsPage';
@@ -40,6 +41,14 @@ function App() {
           path="/admin/users"
           element={<Layout><AdminUsersPage /></Layout>}
         />
+        <Route
+          path="/admin/historique-academique"
+          element={<Layout><AcademicHistoryPage /></Layout>}
+        />
+        <Route
+          path="/etudiants/:id/historique"
+          element={<Layout><AcademicHistoryPage /></Layout>}
+        />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'ENSEIGNANT']} />}>
@@ -64,6 +73,10 @@ function App() {
         <Route
           path="/etudiant"
           element={<Layout><RoleDashboardPage /></Layout>}
+        />
+        <Route
+          path="/historique-academique"
+          element={<Layout><AcademicHistoryPage /></Layout>}
         />
       </Route>
 

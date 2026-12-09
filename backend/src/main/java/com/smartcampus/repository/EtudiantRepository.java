@@ -18,7 +18,7 @@ public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
 
     @Query("""
             select e from Etudiant e
-            where e.actif = true
+            where (:inclureInactifs = true or e.actif = true)
               and (:filiereId is null or e.filiere.id = :filiereId)
               and (:search is null or :search = ''
                    or lower(e.cne) like lower(concat('%', :search, '%'))
@@ -28,5 +28,6 @@ public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
             """)
     Page<Etudiant> search(@Param("search") String search,
                           @Param("filiereId") Long filiereId,
+                          @Param("inclureInactifs") boolean inclureInactifs,
                           Pageable pageable);
 }
