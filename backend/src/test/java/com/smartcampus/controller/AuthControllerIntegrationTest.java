@@ -5,11 +5,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartcampus.entity.Role;
 import com.smartcampus.entity.Utilisateur;
 import com.smartcampus.repository.UtilisateurRepository;
+import com.smartcampus.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.User;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,6 +39,9 @@ class AuthControllerIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Value("${app.jwt.secret}")
+    private String jwtSecret;
 
     @Test
     void loginWithSeededAdminReturnsJwtAndAllowsAccessingMe() throws Exception {
@@ -129,11 +135,29 @@ class AuthControllerIntegrationTest {
 
     @Test
     void meWithoutOrWithInvalidTokenIsRejected() throws Exception {
+        // 401 (et non 403) : le frontend ferme alors la session et renvoie vers la connexion.
         mockMvc.perform(get("/api/auth/me"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/api/auth/me")
                         .header("Authorization", "Bearer invalid.jwt.token"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void expiredTokenOfAnExistingAccountGets401() throws Exception {
+        String expiredToken = new JwtService(jwtSecret, -1000L).generateToken(
+                User.withUsername("admin@smartcampus.ma").password("unused").authorities("ROLE_ADMIN").build());
+
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + expiredToken))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/filieres")
+                        .header("Authorization", "Bearer " + expiredToken))
+                .andExpect(status().isUnauthorized());
+        // Les routes publiques restent accessibles meme avec un jeton expire
+        mockMvc.perform(get("/api/health")
+                        .header("Authorization", "Bearer " + expiredToken))
+                .andExpect(status().isOk());
     }
 }

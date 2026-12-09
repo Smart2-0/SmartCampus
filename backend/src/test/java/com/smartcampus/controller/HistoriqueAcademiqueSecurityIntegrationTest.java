@@ -82,7 +82,7 @@ class HistoriqueAcademiqueSecurityIntegrationTest {
     @Test
     void anonymousRequestIsRejected() throws Exception {
         mockMvc.perform(get("/api/etudiants/1/historique"))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
