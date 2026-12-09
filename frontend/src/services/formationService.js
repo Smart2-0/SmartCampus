@@ -37,3 +37,5 @@ export const createModule = (data) => extractData(axiosClient.post('/modules', d
 export const updateModule = (id, data) => extractData(axiosClient.put(`/modules/${id}`, data));
 
 export const deleteModule = (id) => axiosClient.delete(`/modules/${id}`);
+
+export const getEnseignants = () => extractData(axiosClient.get('/enseignants'));

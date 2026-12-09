@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -101,6 +102,19 @@ class SemestreServiceTest {
         when(filiereRepository.findById(88L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> semestreService.create(new SemestreRequest("S7", "2026-2027", 88L)))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void createRejectsAnAcademicYearThatIsNotTwoConsecutiveYears() {
+        Filiere ilsi = filiere(1L, "ILSI", "Ingenierie Logicielle");
+        when(filiereRepository.findById(1L)).thenReturn(Optional.of(ilsi));
+
+        assertThatThrownBy(() -> semestreService.create(new SemestreRequest("S7", "2026-2028", 1L)))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("consecutives");
+        assertThatThrownBy(() -> semestreService.create(new SemestreRequest("S7", "2027-2026", 1L)))
+                .isInstanceOf(ResponseStatusException.class);
+        verify(semestreRepository, never()).save(any());
     }
 
     @Test

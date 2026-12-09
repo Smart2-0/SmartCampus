@@ -2,11 +2,13 @@ package com.smartcampus.service;
 
 import com.smartcampus.dto.ModuleRequest;
 import com.smartcampus.dto.ModuleResponse;
+import com.smartcampus.entity.Enseignant;
 import com.smartcampus.entity.Filiere;
 import com.smartcampus.entity.Module;
 import com.smartcampus.entity.Semestre;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.exception.ResourceNotFoundException;
+import com.smartcampus.repository.EnseignantRepository;
 import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.NoteRepository;
 import com.smartcampus.repository.SemestreRepository;
@@ -37,6 +39,9 @@ class ModuleServiceTest {
 
     @Mock
     private NoteRepository noteRepository;
+
+    @Mock
+    private EnseignantRepository enseignantRepository;
 
     @InjectMocks
     private ModuleService moduleService;
@@ -97,18 +102,18 @@ class ModuleServiceTest {
             return saved;
         });
 
-        ModuleResponse created = moduleService.create(new ModuleRequest(" inf-401 ", " Microservices ", 2.0, 4, 10L));
+        ModuleResponse created = moduleService.create(new ModuleRequest(" inf-401 ", " Microservices ", 2.0, 4, 10L, null));
         assertThat(created.id()).isEqualTo(100L);
         assertThat(created.code()).isEqualTo("INF-401");
         assertThat(created.intitule()).isEqualTo("Microservices");
 
         when(moduleRepository.existsByCodeIgnoreCase("INF-401")).thenReturn(true);
-        assertThatThrownBy(() -> moduleService.create(new ModuleRequest("inf-401", "Dup", 1.0, 2, 10L)))
+        assertThatThrownBy(() -> moduleService.create(new ModuleRequest("inf-401", "Dup", 1.0, 2, 10L, null)))
                 .isInstanceOf(ConflictException.class);
 
         when(moduleRepository.existsByCodeIgnoreCase("INF-999")).thenReturn(false);
         when(semestreRepository.findById(88L)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> moduleService.create(new ModuleRequest("INF-999", "Orphan", 1.0, 2, 88L)))
+        assertThatThrownBy(() -> moduleService.create(new ModuleRequest("INF-999", "Orphan", 1.0, 2, 88L, null)))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -123,12 +128,12 @@ class ModuleServiceTest {
         when(semestreRepository.findById(10L)).thenReturn(Optional.of(s7));
         when(moduleRepository.save(existing)).thenReturn(existing);
 
-        ModuleResponse updated = moduleService.update(100L, new ModuleRequest("inf-501", "Updated", 3.0, 5, 10L));
+        ModuleResponse updated = moduleService.update(100L, new ModuleRequest("inf-501", "Updated", 3.0, 5, 10L, null));
         assertThat(updated.code()).isEqualTo("INF-501");
         assertThat(updated.credits()).isEqualTo(5);
 
         when(moduleRepository.existsByCodeIgnoreCaseAndIdNot("INF-402", 100L)).thenReturn(true);
-        assertThatThrownBy(() -> moduleService.update(100L, new ModuleRequest("INF-402", "Dup", 1.0, 2, 10L)))
+        assertThatThrownBy(() -> moduleService.update(100L, new ModuleRequest("INF-402", "Dup", 1.0, 2, 10L, null)))
                 .isInstanceOf(ConflictException.class);
 
         moduleService.delete(100L);
@@ -152,6 +157,60 @@ class ModuleServiceTest {
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("notes");
         verify(moduleRepository, never()).delete(any(Module.class));
+    }
+
+    @Test
+    void createAndUpdateAssignAnActiveTeacherOrClearTheAssignment() {
+        Filiere ilsi = filiere(1L, "ILSI");
+        Semestre s7 = semestre(10L, "S7", ilsi);
+        Enseignant enseignant = enseignant(50L, "Karim", "Benali", true);
+        when(moduleRepository.existsByCodeIgnoreCase("INF-410")).thenReturn(false);
+        when(semestreRepository.findById(10L)).thenReturn(Optional.of(s7));
+        when(enseignantRepository.findById(50L)).thenReturn(Optional.of(enseignant));
+        when(moduleRepository.save(any(Module.class))).thenAnswer(inv -> {
+            Module saved = inv.getArgument(0);
+            saved.setId(110L);
+            return saved;
+        });
+
+        ModuleResponse created = moduleService.create(new ModuleRequest("INF-410", "Cloud", 2.0, 4, 10L, 50L));
+        assertThat(created.enseignantId()).isEqualTo(50L);
+        assertThat(created.enseignantNomComplet()).isEqualTo("Karim Benali");
+
+        Module existing = module(110L, "INF-410", "Cloud", 2.0, 4, s7);
+        existing.setEnseignant(enseignant);
+        when(moduleRepository.findById(110L)).thenReturn(Optional.of(existing));
+        when(moduleRepository.existsByCodeIgnoreCaseAndIdNot("INF-410", 110L)).thenReturn(false);
+
+        ModuleResponse cleared = moduleService.update(110L, new ModuleRequest("INF-410", "Cloud", 2.0, 4, 10L, null));
+        assertThat(cleared.enseignantId()).isNull();
+        assertThat(cleared.enseignantNomComplet()).isNull();
+        assertThat(existing.getEnseignant()).isNull();
+    }
+
+    @Test
+    void assignmentIsRefusedForAnUnknownOrInactiveTeacher() {
+        Filiere ilsi = filiere(1L, "ILSI");
+        Semestre s7 = semestre(10L, "S7", ilsi);
+        when(moduleRepository.existsByCodeIgnoreCase("INF-410")).thenReturn(false);
+        when(semestreRepository.findById(10L)).thenReturn(Optional.of(s7));
+        when(enseignantRepository.findById(404L)).thenReturn(Optional.empty());
+        when(enseignantRepository.findById(51L)).thenReturn(Optional.of(enseignant(51L, "Nadia", "Alaoui", false)));
+
+        assertThatThrownBy(() -> moduleService.create(new ModuleRequest("INF-410", "Cloud", 2.0, 4, 10L, 404L)))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> moduleService.create(new ModuleRequest("INF-410", "Cloud", 2.0, 4, 10L, 51L)))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("desactive");
+        verify(moduleRepository, never()).save(any(Module.class));
+    }
+
+    private Enseignant enseignant(Long id, String prenom, String nom, boolean actif) {
+        Enseignant e = new Enseignant(nom, prenom, prenom.toLowerCase() + "@smartcampus.ma", "hash",
+                "ENS-" + id, "Informatique", "Professeur");
+        e.setId(id);
+        e.setActif(actif);
+        return e;
     }
 
     private Filiere filiere(Long id, String code) {

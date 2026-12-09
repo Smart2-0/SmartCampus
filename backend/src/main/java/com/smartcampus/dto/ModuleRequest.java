@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Requete de creation ou mise a jour d'un module.
+ * {@code enseignantId} est facultatif : null signifie "aucun enseignant responsable".
  */
 public record ModuleRequest(
         @NotBlank(message = "Le code est obligatoire")
@@ -26,7 +27,9 @@ public record ModuleRequest(
         Integer credits,
 
         @NotNull(message = "Le semestre est obligatoire")
-        Long semestreId
+        Long semestreId,
+
+        Long enseignantId
 ) {
 }
 

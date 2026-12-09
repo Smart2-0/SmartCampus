@@ -85,7 +85,8 @@ public class GlobalExceptionHandler {
     ) {
         return buildError(
                 HttpStatus.CONFLICT,
-                "Conflit de données : un email, un CNE ou un code existe déjà",
+                "Opération impossible : une valeur unique (email, CNE, code, matricule) est déjà utilisée "
+                        + "ou des données liées existent encore",
                 request
         );
     }

@@ -26,6 +26,7 @@ import {
   deleteModule,
   deleteSemestre,
   getFilieres,
+  getEnseignants,
   getModules,
   getSemestres,
   updateFiliere,
@@ -36,13 +37,15 @@ import {
 const EMPTY_FORMS = {
   filiere: { code: '', intitule: '', description: '' },
   semestre: { code: '', anneeUniversitaire: '', filiereId: '' },
-  module: { code: '', intitule: '', coefficient: '', credits: '', semestreId: '' },
+  module: { code: '', intitule: '', coefficient: '', credits: '', semestreId: '', enseignantId: '' },
 };
 
 function extractApiError(error, fallbackMessage) {
   const data = error?.response?.data;
-  if (data?.errors && typeof data.errors === 'object') {
-    const details = Object.values(data.errors).join(' • ');
+  // Le backend renvoie les erreurs de champ dans `validationErrors` (GlobalExceptionHandler).
+  const fieldErrors = data?.validationErrors || data?.errors;
+  if (fieldErrors && typeof fieldErrors === 'object') {
+    const details = Object.values(fieldErrors).join(' • ');
     if (details) {
       return `${data.message || 'Données invalides'} : ${details}`;
     }
@@ -57,6 +60,7 @@ function FormationsPage() {
   const [allSemestres, setAllSemestres] = useState([]);
   const [semestres, setSemestres] = useState([]);
   const [modules, setModules] = useState([]);
+  const [enseignants, setEnseignants] = useState([]);
 
   const [semestreFiliereFilter, setSemestreFiliereFilter] = useState('');
   const [moduleFiliereFilter, setModuleFiliereFilter] = useState('');
@@ -115,6 +119,20 @@ function FormationsPage() {
     loadFormations();
   }, [loadFormations]);
 
+  // La liste des enseignants ne depend pas des filtres : chargee une fois, a part,
+  // pour qu'un echec n'empeche pas d'afficher les formations.
+  const loadEnseignants = useCallback(async () => {
+    try {
+      setEnseignants(await getEnseignants());
+    } catch (err) {
+      showToast('error', extractApiError(err, 'Impossible de charger les enseignants'));
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    loadEnseignants();
+  }, [loadEnseignants]);
+
   const availableModuleSemestres = useMemo(() => {
     if (!moduleFiliereFilter) {
       return allSemestres;
@@ -171,6 +189,7 @@ function FormationsPage() {
         coefficient: row.coefficient ?? '',
         credits: row.credits ?? '',
         semestreId: row.semestreId ?? '',
+        enseignantId: row.enseignantId ?? '',
       };
     }
     setFormDialog({
@@ -229,6 +248,7 @@ function FormationsPage() {
           coefficient: Number(values.coefficient),
           credits: Number.parseInt(values.credits, 10),
           semestreId: Number(values.semestreId),
+          enseignantId: values.enseignantId ? Number(values.enseignantId) : null,
         };
         if (editingId) {
           await updateModule(editingId, payload);
@@ -298,12 +318,19 @@ function FormationsPage() {
       return {
         title: isEdit ? 'Modifier le semestre' : 'Nouveau semestre',
         fields: [
-          { name: 'code', label: 'Code', required: true, placeholder: 'ex. S7' },
+          {
+            name: 'code',
+            label: 'Code',
+            required: true,
+            placeholder: 'ex. S7',
+            helperText: 'De S1 à S10',
+          },
           {
             name: 'anneeUniversitaire',
             label: 'Année universitaire',
             required: true,
             placeholder: 'ex. 2026-2027',
+            helperText: 'Format AAAA-AAAA, deux années consécutives',
           },
           {
             name: 'filiereId',
@@ -347,9 +374,24 @@ function FormationsPage() {
             label: `${s.code} (${s.anneeUniversitaire}) — ${s.filiereCode}`,
           })),
         },
+        {
+          name: 'enseignantId',
+          label: 'Enseignant responsable',
+          type: 'select',
+          helperText: 'Facultatif. Seuls les enseignants actifs sont proposés.',
+          options: [
+            { value: '', label: 'Aucun enseignant' },
+            ...enseignants
+              .filter((e) => e.actif)
+              .map((e) => ({
+                value: e.id,
+                label: `${e.prenom} ${e.nom} — ${e.matricule}${e.specialite ? ` (${e.specialite})` : ''}`,
+              })),
+          ],
+        },
       ],
     };
-  }, [formDialog.entity, formDialog.editingId, filieres, allSemestres]);
+  }, [formDialog.entity, formDialog.editingId, filieres, allSemestres, enseignants]);
 
   const filiereColumns = [
     {
@@ -386,6 +428,16 @@ function FormationsPage() {
     { key: 'credits', label: 'Crédits' },
     { key: 'semestreCode', label: 'Semestre' },
     { key: 'filiereCode', label: 'Filière' },
+    {
+      key: 'enseignant',
+      label: 'Enseignant',
+      render: (row) =>
+        row.enseignantNomComplet || (
+          <Typography variant="body2" color="text.secondary">
+            Non affecté
+          </Typography>
+        ),
+    },
   ];
 
   const deleteDescription = useMemo(() => {

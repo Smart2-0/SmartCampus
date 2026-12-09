@@ -9,8 +9,10 @@ import com.smartcampus.exception.ResourceNotFoundException;
 import com.smartcampus.repository.FiliereRepository;
 import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.SemestreRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -50,7 +52,7 @@ public class SemestreService {
     public SemestreResponse create(SemestreRequest request) {
         Filiere filiere = findFiliereById(request.filiereId());
         String code = request.code().trim().toUpperCase();
-        String annee = request.anneeUniversitaire().trim();
+        String annee = normalizeAnnee(request.anneeUniversitaire());
         ensureUniqueSemestre(code, annee, filiere.getId(), null);
 
         Semestre semestre = new Semestre(code, annee, filiere);
@@ -62,13 +64,29 @@ public class SemestreService {
         Semestre semestre = findEntityById(id);
         Filiere filiere = findFiliereById(request.filiereId());
         String code = request.code().trim().toUpperCase();
-        String annee = request.anneeUniversitaire().trim();
+        String annee = normalizeAnnee(request.anneeUniversitaire());
         ensureUniqueSemestre(code, annee, filiere.getId(), id);
 
         semestre.setCode(code);
         semestre.setAnneeUniversitaire(annee);
         semestre.setFiliere(filiere);
         return toResponse(semestreRepository.save(semestre));
+    }
+
+    /**
+     * L'annee universitaire couvre deux annees civiles consecutives (ex. 2026-2027).
+     */
+    private String normalizeAnnee(String anneeUniversitaire) {
+        String annee = anneeUniversitaire.trim();
+        String[] bornes = annee.split("-");
+        boolean consecutives = bornes.length == 2
+                && bornes[0].matches("\\d{4}") && bornes[1].matches("\\d{4}")
+                && Integer.parseInt(bornes[1]) == Integer.parseInt(bornes[0]) + 1;
+        if (!consecutives) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "L'annee universitaire doit couvrir deux annees consecutives (ex. 2026-2027)");
+        }
+        return annee;
     }
 
     @Transactional

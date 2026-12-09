@@ -2,10 +2,12 @@ package com.smartcampus.service;
 
 import com.smartcampus.dto.ModuleRequest;
 import com.smartcampus.dto.ModuleResponse;
+import com.smartcampus.entity.Enseignant;
 import com.smartcampus.entity.Module;
 import com.smartcampus.entity.Semestre;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.exception.ResourceNotFoundException;
+import com.smartcampus.repository.EnseignantRepository;
 import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.NoteRepository;
 import com.smartcampus.repository.SemestreRepository;
@@ -24,13 +26,16 @@ public class ModuleService {
     private final ModuleRepository moduleRepository;
     private final SemestreRepository semestreRepository;
     private final NoteRepository noteRepository;
+    private final EnseignantRepository enseignantRepository;
 
     public ModuleService(ModuleRepository moduleRepository,
                          SemestreRepository semestreRepository,
-                         NoteRepository noteRepository) {
+                         NoteRepository noteRepository,
+                         EnseignantRepository enseignantRepository) {
         this.moduleRepository = moduleRepository;
         this.semestreRepository = semestreRepository;
         this.noteRepository = noteRepository;
+        this.enseignantRepository = enseignantRepository;
     }
 
     public List<ModuleResponse> findAll(Long semestreId, Long filiereId) {
@@ -64,6 +69,7 @@ public class ModuleService {
                 request.credits(),
                 semestre
         );
+        module.setEnseignant(findEnseignantActif(request.enseignantId()));
         return toResponse(moduleRepository.save(module));
     }
 
@@ -79,6 +85,7 @@ public class ModuleService {
         module.setCoefficient(request.coefficient());
         module.setCredits(request.credits());
         module.setSemestre(semestre);
+        module.setEnseignant(findEnseignantActif(request.enseignantId()));
         return toResponse(moduleRepository.save(module));
     }
 
@@ -105,6 +112,22 @@ public class ModuleService {
                 .orElseThrow(() -> new ResourceNotFoundException("Module introuvable avec l'id : " + id));
     }
 
+    /**
+     * Affectation depuis l'ecran Formations (contrat d'API, section 6.3) : choix explicite de l'Admin,
+     * qui remplace l'enseignant precedent. Un enseignant desactive ne peut pas etre choisi.
+     */
+    private Enseignant findEnseignantActif(Long enseignantId) {
+        if (enseignantId == null) {
+            return null;
+        }
+        Enseignant enseignant = enseignantRepository.findById(enseignantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Enseignant introuvable avec l'id : " + enseignantId));
+        if (!Boolean.TRUE.equals(enseignant.getActif())) {
+            throw new ConflictException("Impossible d'affecter le module a un enseignant desactive");
+        }
+        return enseignant;
+    }
+
     private Semestre findSemestreById(Long semestreId) {
         return semestreRepository.findById(semestreId)
                 .orElseThrow(() -> new ResourceNotFoundException("Semestre introuvable avec l'id : " + semestreId));
@@ -112,6 +135,7 @@ public class ModuleService {
 
     private ModuleResponse toResponse(Module module) {
         Semestre semestre = module.getSemestre();
+        Enseignant enseignant = module.getEnseignant();
         return new ModuleResponse(
                 module.getId(),
                 module.getCode(),
@@ -121,7 +145,9 @@ public class ModuleService {
                 semestre.getId(),
                 semestre.getCode(),
                 semestre.getFiliere().getId(),
-                semestre.getFiliere().getCode()
+                semestre.getFiliere().getCode(),
+                enseignant == null ? null : enseignant.getId(),
+                enseignant == null ? null : enseignant.getPrenom() + " " + enseignant.getNom()
         );
     }
 

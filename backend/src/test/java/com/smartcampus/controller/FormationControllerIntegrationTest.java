@@ -137,6 +137,7 @@ class FormationControllerIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(moduleId));
 
+        long enseignantId = demoTeacherId(adminToken);
         mockMvc.perform(put("/api/modules/" + moduleId)
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -146,12 +147,21 @@ class FormationControllerIntegrationTest {
                                   "intitule": "Qualite et DevOps",
                                   "coefficient": 3.0,
                                   "credits": 6,
-                                  "semestreId": %d
+                                  "semestreId": %d,
+                                  "enseignantId": %d
                                 }
-                                """.formatted(semestreId)))
+                                """.formatted(semestreId, enseignantId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("MQL-102"))
-                .andExpect(jsonPath("$.credits").value(6));
+                .andExpect(jsonPath("$.credits").value(6))
+                .andExpect(jsonPath("$.enseignantId").value(enseignantId))
+                .andExpect(jsonPath("$.enseignantNomComplet").isNotEmpty());
+
+        // Le module affecte depuis l'ecran Formations apparait cote enseignant (US-07 / US-08)
+        mockMvc.perform(get("/api/enseignants/" + enseignantId + "/modules")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].code", hasItem("MQL-102")));
 
         // 4. Protection a la suppression tant qu'il y a des enfants (409 Conflict)
         mockMvc.perform(delete("/api/semestres/" + semestreId)
@@ -243,6 +253,26 @@ class FormationControllerIntegrationTest {
                 .andExpect(jsonPath("$.validationErrors.code").isNotEmpty())
                 .andExpect(jsonPath("$.validationErrors.coefficient").isNotEmpty())
                 .andExpect(jsonPath("$.validationErrors.credits").isNotEmpty());
+
+        // 400 Bad Request sur code de semestre ou annee universitaire mal formes
+        mockMvc.perform(post("/api/semestres")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "code": "Semestre 7", "anneeUniversitaire": "26-27", "filiereId": %d }
+                                """.formatted(filiereIdByCode(adminToken, "ILSI"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.code").isNotEmpty())
+                .andExpect(jsonPath("$.validationErrors.anneeUniversitaire").isNotEmpty());
+
+        mockMvc.perform(post("/api/semestres")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "code": "S9", "anneeUniversitaire": "2026-2028", "filiereId": %d }
+                                """.formatted(filiereIdByCode(adminToken, "ILSI"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
 
         // 409 Conflict sur doublon de filiere (ILSI deja insere par DataSeeder)
         mockMvc.perform(post("/api/filieres")
@@ -344,6 +374,32 @@ class FormationControllerIntegrationTest {
                 .andReturn();
         JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
         return json.get("token").asText();
+    }
+
+    private long demoTeacherId(String adminToken) throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/enseignants")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        for (JsonNode enseignant : objectMapper.readTree(result.getResponse().getContentAsString())) {
+            if ("ENS-DEMO-001".equals(enseignant.path("matricule").asText())) {
+                return enseignant.get("id").asLong();
+            }
+        }
+        throw new AssertionError("Enseignant de demonstration ENS-DEMO-001 absent");
+    }
+
+    private long filiereIdByCode(String adminToken, String code) throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/filieres")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        for (JsonNode filiere : objectMapper.readTree(result.getResponse().getContentAsString())) {
+            if (code.equals(filiere.path("code").asText())) {
+                return filiere.get("id").asLong();
+            }
+        }
+        throw new AssertionError("Filiere " + code + " absente");
     }
 
     private long extractId(MvcResult result) throws Exception {
