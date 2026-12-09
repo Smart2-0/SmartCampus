@@ -32,7 +32,9 @@ import LockResetIcon from '@mui/icons-material/LockReset';
 import axiosClient from '../api/axiosClient';
 
 const ROLES = ['ADMIN', 'ENSEIGNANT', 'ETUDIANT'];
-const EMPTY_ACCOUNT = { nom: '', prenom: '', email: '', motDePasse: '', role: 'ETUDIANT' };
+// Seuls les comptes administrateur se créent ici : enseignants et étudiants ont un profil métier
+// (écrans Enseignants et Étudiants).
+const EMPTY_ACCOUNT = { nom: '', prenom: '', email: '', motDePasse: '', role: 'ADMIN' };
 
 function getErrorMessage(error) {
   return error.response?.data?.message || error.message || 'Une erreur est survenue.';
@@ -126,10 +128,10 @@ function AdminUsersPage() {
       <Box display="flex" justifyContent="space-between" alignItems="center" gap={2} flexWrap="wrap">
         <Box>
           <Typography variant="h4" fontWeight={700}>Gestion des comptes</Typography>
-          <Typography color="text.secondary">Créer des comptes et administrer leurs rôles et leur accès.</Typography>
+          <Typography color="text.secondary">Administrer l'accès des comptes et créer des administrateurs.</Typography>
         </Box>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-          Créer un compte
+          Créer un administrateur
         </Button>
       </Box>
 
@@ -182,14 +184,16 @@ function AdminUsersPage() {
                           'Le rôle a été modifié.'
                         )}
                       >
-                        {ROLES.map((role) => <MenuItem key={role} value={role}>{role}</MenuItem>)}
+                        {[user.role, 'ADMIN'].map((role) => <MenuItem key={role} value={role}>{role}</MenuItem>)}
                       </Select>
                     </FormControl>
                   ) : (
                     <Tooltip title={
                       user.id === currentUser?.id
                         ? 'Tu ne peux pas modifier ton propre rôle.'
-                        : 'Le rôle est lié au profil métier et ne peut pas être modifié ici.'
+                        : user.role === 'ADMIN'
+                          ? 'Un administrateur ne peut pas recevoir de rôle métier : créez le profil depuis Enseignants ou Étudiants.'
+                          : 'Le rôle est lié au profil métier et ne peut pas être modifié ici.'
                     }>
                       <span>{user.role}</span>
                     </Tooltip>
@@ -231,24 +235,17 @@ function AdminUsersPage() {
 
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} fullWidth maxWidth="sm">
         <Box component="form" onSubmit={createAccount}>
-          <DialogTitle>Créer un compte</DialogTitle>
+          <DialogTitle>Créer un compte administrateur</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
               <TextField label="Nom" value={newAccount.nom} required onChange={(e) => setNewAccount({ ...newAccount, nom: e.target.value })} />
               <TextField label="Prénom" value={newAccount.prenom} required onChange={(e) => setNewAccount({ ...newAccount, prenom: e.target.value })} />
               <TextField label="Email" type="email" value={newAccount.email} required onChange={(e) => setNewAccount({ ...newAccount, email: e.target.value })} />
               <TextField label="Mot de passe initial" type="password" value={newAccount.motDePasse} required inputProps={{ minLength: 8 }} onChange={(e) => setNewAccount({ ...newAccount, motDePasse: e.target.value })} />
-              <FormControl>
-                <InputLabel id="new-user-role-label">Rôle</InputLabel>
-                <Select
-                  labelId="new-user-role-label"
-                  label="Rôle"
-                  value={newAccount.role}
-                  onChange={(e) => setNewAccount({ ...newAccount, role: e.target.value })}
-                >
-                  {ROLES.map((role) => <MenuItem key={role} value={role}>{role}</MenuItem>)}
-                </Select>
-              </FormControl>
+              <Alert severity="info">
+                Les comptes enseignant et étudiant se créent depuis les écrans Enseignants et Étudiants,
+                avec leur profil (matricule, CNE, filière…).
+              </Alert>
             </Stack>
           </DialogContent>
           <DialogActions>

@@ -37,6 +37,11 @@ public class Module {
     @JoinColumn(name = "semestre_id", nullable = false)
     private Semestre semestre;
 
+    /** Enseignant responsable du module (Enseignant "1" --> "*" Module : enseigne), facultatif. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "enseignant_id")
+    private Enseignant enseignant;
+
     public Module() {
     }
 
@@ -94,5 +99,13 @@ public class Module {
 
     public void setSemestre(Semestre semestre) {
         this.semestre = semestre;
+    }
+
+    public Enseignant getEnseignant() {
+        return enseignant;
+    }
+
+    public void setEnseignant(Enseignant enseignant) {
+        this.enseignant = enseignant;
     }
 }

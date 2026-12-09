@@ -1,5 +1,6 @@
 package com.smartcampus.config;
 
+import com.smartcampus.entity.Enseignant;
 import com.smartcampus.entity.Etudiant;
 import com.smartcampus.entity.Filiere;
 import com.smartcampus.entity.Module;
@@ -7,6 +8,7 @@ import com.smartcampus.entity.Note;
 import com.smartcampus.entity.Semestre;
 import com.smartcampus.entity.StatutDeliberation;
 import com.smartcampus.entity.Utilisateur;
+import com.smartcampus.repository.EnseignantRepository;
 import com.smartcampus.repository.EtudiantRepository;
 import com.smartcampus.repository.FiliereRepository;
 import com.smartcampus.repository.ModuleRepository;
@@ -44,6 +46,9 @@ class DataSeederTest {
     private EtudiantRepository etudiantRepository;
 
     @Mock
+    private EnseignantRepository enseignantRepository;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
@@ -62,7 +67,7 @@ class DataSeederTest {
 
     @BeforeEach
     void setUp() {
-        dataSeeder = new DataSeeder(utilisateurRepository, etudiantRepository, passwordEncoder,
+        dataSeeder = new DataSeeder(utilisateurRepository, etudiantRepository, enseignantRepository, passwordEncoder,
                 filiereRepository, semestreRepository, moduleRepository, noteRepository,
                 new RegleDeliberation(0.40, 0.60));
     }
@@ -86,12 +91,14 @@ class DataSeederTest {
         when(passwordEncoder.encode(anyString())).thenReturn("encoded-pass");
         when(noteRepository.count()).thenReturn(0L);
         when(etudiantRepository.findByEmail(DataSeeder.DEMO_STUDENT_EMAIL)).thenReturn(Optional.of(demoStudent));
-        when(moduleRepository.findAll()).thenReturn(List.of(
+        List<Module> seededModules = List.of(
                 new Module("INF-401", "Architecture Microservices", 2.0, 4, s7),
                 new Module("INF-402", "Genie Logiciel et Qualite", 2.0, 4, s7),
                 new Module("INF-403", "Intelligence Artificielle", 1.5, 3, s8),
                 new Module("INF-404", "Securite et Cloud Computing", 1.5, 3, s8)
-        ));
+        );
+        when(moduleRepository.findAll()).thenReturn(seededModules);
+        when(enseignantRepository.save(any(Enseignant.class))).thenAnswer(inv -> inv.getArgument(0));
 
         dataSeeder.run();
 
@@ -99,11 +106,19 @@ class DataSeederTest {
         verify(semestreRepository, times(2)).save(any(Semestre.class));
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<Module>> modulesCaptor = ArgumentCaptor.forClass(List.class);
-        verify(moduleRepository).saveAll(modulesCaptor.capture());
-        assertThat(modulesCaptor.getValue()).hasSize(4);
+        verify(moduleRepository, times(2)).saveAll(modulesCaptor.capture());
+        assertThat(modulesCaptor.getAllValues().get(0)).hasSize(4);
 
-        // Admin et enseignant : comptes simples ; etudiants : vrais dossiers Etudiant.
-        verify(utilisateurRepository, times(2)).save(any(Utilisateur.class));
+        // Admin : compte simple ; enseignante et etudiants : vrais profils metier.
+        verify(utilisateurRepository, times(1)).save(any(Utilisateur.class));
+        ArgumentCaptor<Enseignant> teacherCaptor = ArgumentCaptor.forClass(Enseignant.class);
+        verify(enseignantRepository).save(teacherCaptor.capture());
+        Enseignant teacher = teacherCaptor.getValue();
+        assertThat(teacher.getMatricule()).isEqualTo("ENS-DEMO-001");
+        assertThat(seededModules.get(0).getEnseignant()).isSameAs(teacher);
+        assertThat(seededModules.get(1).getEnseignant()).isSameAs(teacher);
+        assertThat(seededModules.get(2).getEnseignant()).isNull();
+
         ArgumentCaptor<Etudiant> studentsCaptor = ArgumentCaptor.forClass(Etudiant.class);
         verify(etudiantRepository, times(3)).save(studentsCaptor.capture());
         assertThat(studentsCaptor.getAllValues())
@@ -134,6 +149,7 @@ class DataSeederTest {
         verify(semestreRepository, never()).save(any(Semestre.class));
         verify(moduleRepository, never()).saveAll(any());
         verify(utilisateurRepository, never()).save(any(Utilisateur.class));
+        verify(enseignantRepository, never()).save(any(Enseignant.class));
         verify(etudiantRepository, never()).save(any(Etudiant.class));
         verify(noteRepository, never()).save(any(Note.class));
     }

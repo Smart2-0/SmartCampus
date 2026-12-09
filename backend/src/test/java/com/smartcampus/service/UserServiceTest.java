@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,19 +36,22 @@ class UserServiceTest {
     @Mock
     private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
+    @Mock
+    private com.smartcampus.repository.ModuleRepository moduleRepository;
+
     @InjectMocks
     private UserService userService;
 
     @Test
     void createUserNormalizesEmailHashesPasswordAndReturnsSafeProfile() {
         when(utilisateurRepository.existsByEmail("nouveau@smartcampus.ma")).thenReturn(false);
-        when(passwordEncoder.encode("Etudiant@2026")).thenReturn("bcrypt-hash");
+        when(passwordEncoder.encode("Admin@2026")).thenReturn("bcrypt-hash");
         when(utilisateurRepository.save(any(Utilisateur.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         var response = userService.createUser(new UserCreateRequest(
                 "  El Amrani ", " Youssef ", " NOUVEAU@SmartCampus.ma ",
-                "Etudiant@2026", Role.ETUDIANT
+                "Admin@2026", Role.ADMIN
         ));
 
         ArgumentCaptor<Utilisateur> captor = ArgumentCaptor.forClass(Utilisateur.class);
@@ -56,7 +60,20 @@ class UserServiceTest {
         assertThat(captor.getValue().getMotDePasse()).isEqualTo("bcrypt-hash");
         assertThat(response.email()).isEqualTo("nouveau@smartcampus.ma");
         assertThat(response.actif()).isTrue();
-        assertThat(response.roleModifiable()).isTrue();
+        // Un administrateur ne peut recevoir aucun autre role : ENSEIGNANT et ETUDIANT exigent un profil metier.
+        assertThat(response.roleModifiable()).isFalse();
+    }
+
+    @Test
+    void createUserRefusesProfileRolesWithoutProfile() {
+        for (Role role : List.of(Role.ENSEIGNANT, Role.ETUDIANT)) {
+            assertThatThrownBy(() -> userService.createUser(new UserCreateRequest(
+                    "Sans", "Profil", "sans-profil@smartcampus.ma", "Compte@2026", role
+            ))).isInstanceOf(ResponseStatusException.class)
+                    .hasMessageContaining("400 BAD_REQUEST");
+        }
+
+        verify(utilisateurRepository, never()).save(any(Utilisateur.class));
     }
 
     @Test
@@ -72,14 +89,14 @@ class UserServiceTest {
     }
 
     @Test
-    void updateRoleChangesTheStoredRole() {
+    void updateRolePromotesALegacyAccountWithoutProfileToAdmin() {
         Utilisateur user = user(Role.ETUDIANT, true);
         when(utilisateurRepository.findById(7L)).thenReturn(Optional.of(user));
         when(utilisateurRepository.save(user)).thenReturn(user);
 
-        var response = userService.updateRole(7L, new RoleUpdateRequest(Role.ENSEIGNANT), "admin@smartcampus.ma");
+        var response = userService.updateRole(7L, new RoleUpdateRequest(Role.ADMIN), "admin@smartcampus.ma");
 
-        assertThat(response.role()).isEqualTo(Role.ENSEIGNANT);
+        assertThat(response.role()).isEqualTo(Role.ADMIN);
         verify(utilisateurRepository).save(user);
     }
 
@@ -174,18 +191,35 @@ class UserServiceTest {
     }
 
     @Test
-    void lastActiveAdminCannotBeDemoted() {
+    void deactivatingATeacherAccountReleasesItsModules() {
+        com.smartcampus.entity.Enseignant teacher = new com.smartcampus.entity.Enseignant(
+                "Bennani", "Salma", "enseignant@smartcampus.ma", "hash", "ENS-1", "GL", "PH"
+        );
+        teacher.setId(9L);
+        com.smartcampus.entity.Module module = new com.smartcampus.entity.Module("INF-401", "Micro", 2.0, 4, null);
+        module.setEnseignant(teacher);
+        when(utilisateurRepository.findById(9L)).thenReturn(Optional.of(teacher));
+        when(moduleRepository.findByEnseignantIdOrderByCodeAsc(9L)).thenReturn(List.of(module));
+        when(utilisateurRepository.save(teacher)).thenReturn(teacher);
+
+        userService.updateStatus(9L, new UserStatusUpdateRequest(false), "admin@smartcampus.ma");
+
+        assertThat(teacher.getActif()).isFalse();
+        assertThat(module.getEnseignant()).isNull();
+    }
+
+    @Test
+    void accountWithoutProfileCannotReceiveAProfileRole() {
         Utilisateur admin = new Utilisateur(
                 "Admin", "Test", "admin@smartcampus.ma", "hash", Role.ADMIN, true
         );
         admin.setId(1L);
         when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(admin));
-        when(utilisateurRepository.countByRoleAndActifTrueAndIdNot(Role.ADMIN, 1L)).thenReturn(0);
 
         assertThatThrownBy(() -> userService.updateRole(
                 1L, new RoleUpdateRequest(Role.ENSEIGNANT), "autre-admin@smartcampus.ma"
         )).isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("409 CONFLICT");
+                .hasMessageContaining("400 BAD_REQUEST");
 
         verify(utilisateurRepository, never()).save(any(Utilisateur.class));
     }

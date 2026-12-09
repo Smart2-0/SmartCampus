@@ -24,6 +24,7 @@ import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import MenuIcon from '@mui/icons-material/Menu';
+import CoPresentIcon from '@mui/icons-material/CoPresent';
 import PeopleIcon from '@mui/icons-material/People';
 import SchoolIcon from '@mui/icons-material/School';
 import { getHomeRouteByRole, logout } from '../store/authSlice';
@@ -52,6 +53,12 @@ function Layout({ children }) {
       : []),
     ...(role === 'ADMIN'
       ? [{ label: 'Formations', path: '/admin/formations', icon: <MenuBookIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Enseignants', path: '/admin/enseignants', icon: <CoPresentIcon /> }]
+      : []),
+    ...(role === 'ENSEIGNANT'
+      ? [{ label: 'Mes modules', path: '/enseignant/modules', icon: <MenuBookIcon /> }]
       : []),
     ...(role === 'ADMIN'
       ? [{ label: 'Historique académique', path: '/admin/historique-academique', icon: <HistoryEduIcon /> }]

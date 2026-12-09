@@ -1,5 +1,6 @@
 package com.smartcampus.config;
 
+import com.smartcampus.entity.Enseignant;
 import com.smartcampus.entity.Etudiant;
 import com.smartcampus.entity.Filiere;
 import com.smartcampus.entity.Module;
@@ -7,6 +8,7 @@ import com.smartcampus.entity.Note;
 import com.smartcampus.entity.Role;
 import com.smartcampus.entity.Semestre;
 import com.smartcampus.entity.Utilisateur;
+import com.smartcampus.repository.EnseignantRepository;
 import com.smartcampus.repository.EtudiantRepository;
 import com.smartcampus.repository.FiliereRepository;
 import com.smartcampus.repository.ModuleRepository;
@@ -37,10 +39,14 @@ public class DataSeeder implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 
     static final String DEMO_STUDENT_EMAIL = "etudiant@smartcampus.ma";
+    static final String DEMO_TEACHER_EMAIL = "enseignant@smartcampus.ma";
+    private static final String DEMO_TEACHER_PASSWORD = "Enseignant@2026";
+    private static final List<String> DEMO_TEACHER_MODULES = List.of("INF-401", "INF-402");
     private static final String DEMO_STUDENT_PASSWORD = "Etudiant@2026";
 
     private final UtilisateurRepository utilisateurRepository;
     private final EtudiantRepository etudiantRepository;
+    private final EnseignantRepository enseignantRepository;
     private final PasswordEncoder passwordEncoder;
     private final FiliereRepository filiereRepository;
     private final SemestreRepository semestreRepository;
@@ -51,6 +57,7 @@ public class DataSeeder implements CommandLineRunner {
     public DataSeeder(
             UtilisateurRepository utilisateurRepository,
             EtudiantRepository etudiantRepository,
+            EnseignantRepository enseignantRepository,
             PasswordEncoder passwordEncoder,
             FiliereRepository filiereRepository,
             SemestreRepository semestreRepository,
@@ -60,6 +67,7 @@ public class DataSeeder implements CommandLineRunner {
     ) {
         this.utilisateurRepository = utilisateurRepository;
         this.etudiantRepository = etudiantRepository;
+        this.enseignantRepository = enseignantRepository;
         this.passwordEncoder = passwordEncoder;
         this.filiereRepository = filiereRepository;
         this.semestreRepository = semestreRepository;
@@ -73,14 +81,14 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         seedFormations();
         seedUsers();
+        seedEnseignants();
         seedEtudiants();
         seedNotes();
     }
 
     private void seedUsers() {
         List<SeedAccount> demoAccounts = List.of(
-                new SeedAccount("Alami", "Karim", "admin@smartcampus.ma", "Admin@2026", Role.ADMIN),
-                new SeedAccount("Bennani", "Salma", "enseignant@smartcampus.ma", "Enseignant@2026", Role.ENSEIGNANT)
+                new SeedAccount("Alami", "Karim", "admin@smartcampus.ma", "Admin@2026", Role.ADMIN)
         );
 
         for (SeedAccount account : demoAccounts) {
@@ -97,6 +105,35 @@ public class DataSeeder implements CommandLineRunner {
                 log.info("Compte de demo cree : {} ({})", account.email(), account.role());
             }
         }
+    }
+
+    /**
+     * L'enseignante de demonstration est un vrai profil {@link Enseignant} ; a sa creation, elle recoit
+     * les modules INF-401 et INF-402 s'ils ne sont pas deja affectes.
+     */
+    private void seedEnseignants() {
+        if (utilisateurRepository.existsByEmail(DEMO_TEACHER_EMAIL)) {
+            if (enseignantRepository.findByEmail(DEMO_TEACHER_EMAIL).isEmpty()) {
+                log.warn("Le compte {} existe sans profil enseignant (base anterieure a SMAR-12) : "
+                        + "reinitialisez la base de demo (docker compose down -v).", DEMO_TEACHER_EMAIL);
+            }
+            return;
+        }
+        Enseignant enseignant = enseignantRepository.save(new Enseignant(
+                "Bennani",
+                "Salma",
+                DEMO_TEACHER_EMAIL,
+                passwordEncoder.encode(DEMO_TEACHER_PASSWORD),
+                "ENS-DEMO-001",
+                "Genie Logiciel",
+                "Professeur Habilite"
+        ));
+        List<Module> modules = moduleRepository.findAll().stream()
+                .filter(module -> DEMO_TEACHER_MODULES.contains(module.getCode()) && module.getEnseignant() == null)
+                .toList();
+        modules.forEach(module -> module.setEnseignant(enseignant));
+        moduleRepository.saveAll(modules);
+        log.info("Profil enseignant de demo cree : {} ({} modules affectes)", DEMO_TEACHER_EMAIL, modules.size());
     }
 
     /**
