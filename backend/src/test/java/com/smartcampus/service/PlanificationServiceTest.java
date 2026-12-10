@@ -121,8 +121,9 @@ class PlanificationServiceTest {
         long existingFiliereId = type == ConflictType.FILIERE ? 1L : 2L;
         String existingRoom = type == ConflictType.ROOM ? "A101" : "A102";
         Seance existing = existingSession(existingTeacherId, existingRoom, existingFiliereId);
+        Utilisateur assignedTeacher = teacher();
         lenient().when(moduleRepository.findById(3L)).thenReturn(Optional.of(assignedModule));
-        lenient().when(userRepository.findById(8L)).thenReturn(Optional.of(teacher()));
+        lenient().when(userRepository.findById(8L)).thenReturn(Optional.of(assignedTeacher));
         lenient().when(seanceRepository.findAll()).thenReturn(List.of(existing));
 
         assertThatThrownBy(() -> service().create(request(8L, "08:00", "10:00")))
