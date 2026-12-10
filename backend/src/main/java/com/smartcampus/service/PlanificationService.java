@@ -70,18 +70,22 @@ public class PlanificationService {
     }
 
     public SeanceResponse create(SeanceRequest request) {
+        Module module = findModule(request.moduleId());
+        Utilisateur teacher = findTeacher(request.enseignantId());
+        ensureAssignedTeacher(module, teacher);
         Seance session = new Seance(normalizeDay(request.jour()), request.heureDebut(), request.heureFin(),
-                request.salle().trim(), request.typeSeance().trim(), findModule(request.moduleId()),
-                findTeacher(request.enseignantId()));
+                request.salle().trim(), request.typeSeance().trim(), module, teacher);
         ensureValid(session, null);
         return response(seanceRepository.save(session));
     }
 
     public SeanceResponse replace(Long id, SeanceRequest request) {
         Seance current = seanceRepository.findById(id).orElseThrow(() -> notFound("Séance introuvable"));
+        Module module = findModule(request.moduleId());
+        Utilisateur teacher = findTeacher(request.enseignantId());
+        ensureAssignedTeacher(module, teacher);
         Seance replacement = new Seance(normalizeDay(request.jour()), request.heureDebut(), request.heureFin(),
-                request.salle().trim(), request.typeSeance().trim(), findModule(request.moduleId()),
-                findTeacher(request.enseignantId()));
+                request.salle().trim(), request.typeSeance().trim(), module, teacher);
         ensureValid(replacement, id);
         seanceRepository.delete(current);
         return response(seanceRepository.save(replacement));
@@ -130,6 +134,13 @@ public class PlanificationService {
             throw notFound("Enseignant introuvable");
         }
         return teacher;
+    }
+
+    private void ensureAssignedTeacher(Module module, Utilisateur teacher) {
+        if (module.getEnseignant() == null || !module.getEnseignant().getId().equals(teacher.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "L'enseignant choisi doit être affecté au module avant la planification");
+        }
     }
 
     private String normalizeDay(String day) {

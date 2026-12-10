@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  MenuItem,
   Paper,
   Stack,
   Table,
@@ -39,6 +40,7 @@ function StudentsPage() {
   const { role } = useSelector((state) => state.auth);
   const canManage = role === 'ADMIN';
   const [rows, setRows] = useState([]);
+  const [filieres, setFilieres] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
@@ -55,6 +57,14 @@ function StudentsPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    axiosClient.get('/filieres')
+      .then(({ data }) => { if (active) setFilieres(Array.isArray(data) ? data : []); })
+      .catch(() => { if (active) setFilieres([]); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -180,8 +190,15 @@ function StudentsPage() {
       <Stack component="form" direction={{ xs: 'column', sm: 'row' }} spacing={2} onSubmit={applyFilters}>
         <TextField label="Recherche (nom, email ou CNE)" size="small" value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)} sx={{ minWidth: 280 }} />
-        <TextField label="ID filière" size="small" type="number" value={filiereInput}
-          onChange={(event) => setFiliereInput(event.target.value)} sx={{ width: { sm: 150 } }} />
+        <TextField select label="Filière" size="small" value={filiereInput}
+          onChange={(event) => setFiliereInput(event.target.value)} sx={{ minWidth: 220 }}>
+          <MenuItem value="">Toutes les filières</MenuItem>
+          {filieres.map((filiere) => (
+            <MenuItem key={filiere.id} value={String(filiere.id)}>
+              {filiere.code} — {filiere.intitule}
+            </MenuItem>
+          ))}
+        </TextField>
         <Button type="submit" variant="outlined">Filtrer</Button>
       </Stack>
 
@@ -234,8 +251,14 @@ function StudentsPage() {
             <TextField label="Date de naissance" type="date" value={form.dateNaissance} required
               InputLabelProps={{ shrink: true }} onChange={setField('dateNaissance')} />
             <TextField label="Statut académique" value={form.statutAcademique} required onChange={setField('statutAcademique')} />
-            <TextField label="ID filière (facultatif)" type="number" value={form.filiereId} onChange={setField('filiereId')}
-              helperText="Le rattachement aux filières sera sélectionnable depuis leur écran de gestion." />
+            <TextField select label="Filière (facultatif)" value={String(form.filiereId || '')} onChange={setField('filiereId')}>
+              <MenuItem value="">Aucune filière</MenuItem>
+              {filieres.map((filiere) => (
+                <MenuItem key={filiere.id} value={String(filiere.id)}>
+                  {filiere.code} — {filiere.intitule}
+                </MenuItem>
+              ))}
+            </TextField>
           </Stack></DialogContent>
           <DialogActions>
             <Button onClick={() => setDialogMode('')} disabled={saving}>Annuler</Button>

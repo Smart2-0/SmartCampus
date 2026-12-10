@@ -53,6 +53,9 @@ export default function TimetableAdminPage() {
   };
 
   const semesterModules = modules.filter((module) => String(module.semestreId) === String(semesterId));
+  const assignedTeachers = teachers.filter((teacher) => teacher.modules?.some(
+    (module) => String(module.id) === String(sessionForm.moduleId),
+  ));
 
   return <Stack spacing={3}>
     <div><Typography variant="h4" fontWeight={700}>Génération de l'emploi du temps</Typography>
@@ -66,11 +69,17 @@ export default function TimetableAdminPage() {
     </Button>
     <Card variant="outlined"><CardContent><Typography variant="h6" gutterBottom>Ajouter une séance manuellement</Typography>
       <Stack component="form" spacing={2} onSubmit={addSession}>
-        <TextField select required label="Module" value={sessionForm.moduleId} onChange={(event) => setSessionForm({ ...sessionForm, moduleId: event.target.value })}>
+        <TextField select required label="Module" value={sessionForm.moduleId} onChange={(event) => {
+          const moduleId = event.target.value;
+          const teacher = teachers.find((item) => item.modules?.some((module) => String(module.id) === String(moduleId)));
+          setSessionForm({ ...sessionForm, moduleId, enseignantId: teacher ? String(teacher.id) : '' });
+        }}>
           {semesterModules.map((module) => <MenuItem key={module.id} value={module.id}>{module.code} — {module.intitule}</MenuItem>)}
         </TextField>
-        <TextField select required label="Enseignant" value={sessionForm.enseignantId} onChange={(event) => setSessionForm({ ...sessionForm, enseignantId: event.target.value })}>
-          {teachers.map((teacher) => <MenuItem key={teacher.id} value={teacher.id}>{teacher.prenom} {teacher.nom}</MenuItem>)}
+        <TextField select required label="Enseignant affecté" value={sessionForm.enseignantId}
+          onChange={(event) => setSessionForm({ ...sessionForm, enseignantId: event.target.value })}
+          helperText={sessionForm.moduleId && assignedTeachers.length === 0 ? 'Aucun enseignant n’est affecté à ce module.' : ''}>
+          {assignedTeachers.map((teacher) => <MenuItem key={teacher.id} value={String(teacher.id)}>{teacher.prenom} {teacher.nom}</MenuItem>)}
         </TextField>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField select label="Jour" value={sessionForm.jour} onChange={(event) => setSessionForm({ ...sessionForm, jour: event.target.value })}>

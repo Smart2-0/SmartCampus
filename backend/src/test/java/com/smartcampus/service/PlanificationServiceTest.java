@@ -6,6 +6,7 @@ import com.smartcampus.entity.Role;
 import com.smartcampus.entity.Seance;
 import com.smartcampus.entity.Semestre;
 import com.smartcampus.entity.Utilisateur;
+import com.smartcampus.dto.SeanceRequest;
 import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.SeanceRepository;
 import com.smartcampus.repository.SemestreRepository;
@@ -18,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -78,6 +80,81 @@ class PlanificationServiceTest {
         assertThat(service().generate(2L)).isEmpty();
         verify(seanceRepository, never()).saveAll(anyList());
     }
+
+    @Test
+    void manualCreationRejectsRoomTeacherAndFiliereConflicts() {
+        assertManualConflict(ConflictType.ROOM);
+        assertManualConflict(ConflictType.TEACHER);
+        assertManualConflict(ConflictType.FILIERE);
+    }
+
+    @Test
+    void manualCreationRejectsTeacherNotAssignedToTheModule() {
+        Module module = module(semester(), teacher());
+        Utilisateur otherTeacher = teacher();
+        lenient().when(otherTeacher.getId()).thenReturn(9L);
+        when(moduleRepository.findById(3L)).thenReturn(Optional.of(module));
+        when(userRepository.findById(9L)).thenReturn(Optional.of(otherTeacher));
+
+        assertThatThrownBy(() -> service().create(request(9L, "08:00", "10:00")))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("doit être affecté au module");
+        verify(seanceRepository, never()).save(org.mockito.ArgumentMatchers.any(Seance.class));
+    }
+
+    @Test
+    void manualCreationRejectsInvalidTimeRangeBeforeCheckingConflicts() {
+        Module module = module(semester(), teacher());
+        Utilisateur teacher = teacher();
+        when(moduleRepository.findById(3L)).thenReturn(Optional.of(module));
+        when(userRepository.findById(8L)).thenReturn(Optional.of(teacher));
+
+        assertThatThrownBy(() -> service().create(request(8L, "10:00", "08:00")))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("L'heure de début doit précéder l'heure de fin");
+        verify(seanceRepository, never()).findAll();
+    }
+
+    private void assertManualConflict(ConflictType type) {
+        Module assignedModule = module(semester(), teacher());
+        long existingTeacherId = type == ConflictType.TEACHER ? 8L : 9L;
+        long existingFiliereId = type == ConflictType.FILIERE ? 1L : 2L;
+        String existingRoom = type == ConflictType.ROOM ? "A101" : "A102";
+        Seance existing = existingSession(existingTeacherId, existingRoom, existingFiliereId);
+        lenient().when(moduleRepository.findById(3L)).thenReturn(Optional.of(assignedModule));
+        lenient().when(userRepository.findById(8L)).thenReturn(Optional.of(teacher()));
+        lenient().when(seanceRepository.findAll()).thenReturn(List.of(existing));
+
+        assertThatThrownBy(() -> service().create(request(8L, "08:00", "10:00")))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Conflit détecté");
+        verify(seanceRepository, never()).save(org.mockito.ArgumentMatchers.any(Seance.class));
+    }
+
+    private Seance existingSession(long teacherId, String room, long filiereId) {
+        Utilisateur existingTeacher = teacher();
+        lenient().when(existingTeacher.getId()).thenReturn(teacherId);
+        Filiere filiere = mock(Filiere.class);
+        lenient().when(filiere.getId()).thenReturn(filiereId);
+        Semestre semester = semester();
+        lenient().when(semester.getFiliere()).thenReturn(filiere);
+        Module module = module(semester, existingTeacher);
+        Seance session = mock(Seance.class);
+        lenient().when(session.getJour()).thenReturn("LUNDI");
+        lenient().when(session.getHeureDebut()).thenReturn(LocalTime.of(8, 0));
+        lenient().when(session.getHeureFin()).thenReturn(LocalTime.of(10, 0));
+        lenient().when(session.getSalle()).thenReturn(room);
+        lenient().when(session.getEnseignant()).thenReturn(existingTeacher);
+        lenient().when(session.getModule()).thenReturn(module);
+        return session;
+    }
+
+    private SeanceRequest request(long teacherId, String start, String end) {
+        return new SeanceRequest("LUNDI", LocalTime.parse(start), LocalTime.parse(end), "A101",
+                "COURS", 3L, teacherId);
+    }
+
+    private enum ConflictType { ROOM, TEACHER, FILIERE }
 
     private PlanificationService service() {
         return new PlanificationService(moduleRepository, semestreRepository, seanceRepository, userRepository);
