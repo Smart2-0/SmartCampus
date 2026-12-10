@@ -76,6 +76,8 @@ class NoteControllerSecurityIntegrationTest {
     void assignedTeacherCanEnterGradeAndReceivesCalculatedResult() throws Exception {
         Fixture fixture = fixture("SMAR11-ASSIGNED");
         Utilisateur teacher = utilisateurRepository.findByEmail("enseignant@smartcampus.ma").orElseThrow();
+        fixture.module().setEnseignant(teacher);
+        moduleRepository.save(fixture.module());
         seanceRepository.save(new Seance("LUNDI", LocalTime.of(8, 0), LocalTime.of(10, 0),
                 "A101", "CM", fixture.module(), teacher));
         String body = """
