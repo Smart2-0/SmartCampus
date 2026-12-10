@@ -63,7 +63,7 @@ function AdminDashboard({ data }) {
 function TeacherDashboard({ data }) {
   return <>
     <Grid2 container spacing={2.5}>
-      <Grid2 size={{ xs: 12, sm: 6, lg: 3 }}><Kpi label="Modules visibles" value={number(data.nombreModulesEnseignes)} helper="Déduits des séances enregistrées" /></Grid2>
+      <Grid2 size={{ xs: 12, sm: 6, lg: 3 }}><Kpi label="Modules affectés" value={number(data.nombreModulesEnseignes)} helper="Selon les affectations pédagogiques" /></Grid2>
       <Grid2 size={{ xs: 12, sm: 6, lg: 3 }}><Kpi label="Étudiants suivis" value={number(data.nombreEtudiantsSuivis)} /></Grid2>
       <Grid2 size={{ xs: 12, sm: 6, lg: 3 }}><Kpi label="Moyenne des notes saisies" value={data.moyenneModulesEnseignes == null ? '—' : number(data.moyenneModulesEnseignes) + ' / 20'} /></Grid2>
       <Grid2 size={{ xs: 12, sm: 6, lg: 3 }}><Kpi label="Taux de réussite" value={percent(data.tauxReussiteModulesEnseignes)} helper="Admis / notes délibérées" /></Grid2>

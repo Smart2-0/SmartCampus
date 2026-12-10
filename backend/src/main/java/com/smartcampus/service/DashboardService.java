@@ -15,7 +15,6 @@ import com.smartcampus.repository.DashboardEtudiantRepository;
 import com.smartcampus.repository.DashboardUtilisateurRepository;
 import com.smartcampus.repository.FiliereRepository;
 import com.smartcampus.repository.DashboardModuleRepository;
-import com.smartcampus.repository.SeanceRepository;
 import com.smartcampus.repository.SemestreRepository;
 import com.smartcampus.repository.UtilisateurRepository;
 import org.springframework.http.HttpStatus;
@@ -43,17 +42,16 @@ public class DashboardService {
     private final FiliereRepository filieres;
     private final DashboardModuleRepository modules;
     private final SemestreRepository semestres;
-    private final SeanceRepository seances;
     private final DashboardDataRepository donnees;
     private final NoteService noteService;
 
     public DashboardService(UtilisateurRepository utilisateurs, DashboardEtudiantRepository etudiants,
             DashboardUtilisateurRepository comptes, FiliereRepository filieres, DashboardModuleRepository modules,
-            SemestreRepository semestres, SeanceRepository seances, DashboardDataRepository donnees,
+            SemestreRepository semestres, DashboardDataRepository donnees,
             NoteService noteService) {
         this.utilisateurs = utilisateurs; this.etudiants = etudiants; this.comptes = comptes;
         this.filieres = filieres; this.modules = modules; this.semestres = semestres;
-        this.seances = seances; this.donnees = donnees; this.noteService = noteService;
+        this.donnees = donnees; this.noteService = noteService;
     }
 
     public DashboardStatsResponse getStats(String email) {
@@ -80,7 +78,6 @@ public class DashboardService {
         Map<Long, Module> taught = new LinkedHashMap<>();
         modules.findAllByEnseignant_IdOrderByCodeAsc(teacher.getId())
                 .forEach(module -> taught.putIfAbsent(module.getId(), module));
-        seances.findTeacherSessions(teacher.getId(), null).forEach(s -> taught.putIfAbsent(s.getModule().getId(), s.getModule()));
         if (taught.isEmpty()) return new DashboardStatsResponse(Role.ENSEIGNANT.name(), null, null, null,
                 null, null, null, 0L, 0L, null, null, List.of(), null, null, null, null, null, null, Instant.now());
 

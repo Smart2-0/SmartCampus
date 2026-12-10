@@ -13,14 +13,12 @@ import com.smartcampus.entity.Etudiant;
 import com.smartcampus.entity.Module;
 import com.smartcampus.entity.Note;
 import com.smartcampus.entity.Role;
-import com.smartcampus.entity.Seance;
 import com.smartcampus.entity.Semestre;
 import com.smartcampus.entity.StatutDeliberation;
 import com.smartcampus.entity.Utilisateur;
 import com.smartcampus.repository.EtudiantRepository;
 import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.NoteRepository;
-import com.smartcampus.repository.SeanceRepository;
 import com.smartcampus.repository.SemestreRepository;
 import com.smartcampus.repository.UtilisateurRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -51,20 +49,17 @@ public class NoteService {
     private final EtudiantRepository etudiantRepository;
     private final ModuleRepository moduleRepository;
     private final UtilisateurRepository utilisateurRepository;
-    private final SeanceRepository seanceRepository;
     private final SemestreRepository semestreRepository;
 
     public NoteService(NoteRepository noteRepository,
                        EtudiantRepository etudiantRepository,
                        ModuleRepository moduleRepository,
                        UtilisateurRepository utilisateurRepository,
-                       SeanceRepository seanceRepository,
                        SemestreRepository semestreRepository) {
         this.noteRepository = noteRepository;
         this.etudiantRepository = etudiantRepository;
         this.moduleRepository = moduleRepository;
         this.utilisateurRepository = utilisateurRepository;
-        this.seanceRepository = seanceRepository;
         this.semestreRepository = semestreRepository;
     }
 
@@ -75,13 +70,7 @@ public class NoteService {
         if (currentUser.getRole() == Role.ADMIN) {
             modules = moduleRepository.findAllByOrderByCodeAsc();
         } else if (currentUser.getRole() == Role.ENSEIGNANT) {
-            Map<Long, Module> distinctModules = new LinkedHashMap<>();
-            moduleRepository.findAllByEnseignant_IdOrderByCodeAsc(currentUser.getId()).forEach(module ->
-                    distinctModules.putIfAbsent(module.getId(), module));
-            seanceRepository.findTeacherSessions(currentUser.getId(), null).stream()
-                    .map(Seance::getModule)
-                    .forEach(module -> distinctModules.putIfAbsent(module.getId(), module));
-            modules = new ArrayList<>(distinctModules.values());
+            modules = moduleRepository.findAllByEnseignant_IdOrderByCodeAsc(currentUser.getId());
         } else {
             throw forbidden("Seuls les enseignants et les administrateurs peuvent saisir des notes");
         }
@@ -243,8 +232,6 @@ public class NoteService {
             boolean hasAssignedModule = moduleRepository.findAllByEnseignant_IdOrderByCodeAsc(actor.getId()).stream()
                     .anyMatch(module -> module.getSemestre().getId().equals(semestreId)
                             && sameFiliere(student, module));
-            hasAssignedModule = hasAssignedModule || seanceRepository.findTeacherSessions(actor.getId(), semestreId).stream()
-                    .map(Seance::getModule).anyMatch(module -> sameFiliere(student, module));
             if (!hasAssignedModule) throw forbidden("Cet étudiant ne fait pas partie de vos modules dans ce semestre");
             notes = notes.stream().filter(note -> teaches(actor, note.getModule())).toList();
         } else if (actor.getRole() != Role.ADMIN) {
@@ -317,9 +304,7 @@ public class NoteService {
     }
 
     private boolean teaches(Utilisateur teacher, Module module) {
-        return (module.getEnseignant() != null && module.getEnseignant().getId().equals(teacher.getId()))
-                || seanceRepository.findTeacherSessions(teacher.getId(), null).stream()
-                .anyMatch(session -> session.getModule().getId().equals(module.getId()));
+        return module.getEnseignant() != null && module.getEnseignant().getId().equals(teacher.getId());
     }
 
     private boolean sameFiliere(Etudiant student, Module module) {

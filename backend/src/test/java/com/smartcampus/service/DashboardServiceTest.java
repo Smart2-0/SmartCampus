@@ -7,7 +7,6 @@ import com.smartcampus.entity.Filiere;
 import com.smartcampus.entity.Module;
 import com.smartcampus.entity.Note;
 import com.smartcampus.entity.Role;
-import com.smartcampus.entity.Seance;
 import com.smartcampus.entity.Semestre;
 import com.smartcampus.entity.StatutDeliberation;
 import com.smartcampus.entity.Utilisateur;
@@ -16,7 +15,6 @@ import com.smartcampus.repository.DashboardEtudiantRepository;
 import com.smartcampus.repository.DashboardModuleRepository;
 import com.smartcampus.repository.DashboardUtilisateurRepository;
 import com.smartcampus.repository.FiliereRepository;
-import com.smartcampus.repository.SeanceRepository;
 import com.smartcampus.repository.SemestreRepository;
 import com.smartcampus.repository.UtilisateurRepository;
 import org.junit.jupiter.api.Test;
@@ -44,7 +42,6 @@ class DashboardServiceTest {
     @Mock private FiliereRepository filieres;
     @Mock private DashboardModuleRepository modules;
     @Mock private SemestreRepository semestres;
-    @Mock private SeanceRepository seances;
     @Mock private DashboardDataRepository donnees;
     @Mock private NoteService noteService;
     @InjectMocks private DashboardService service;
@@ -71,13 +68,11 @@ class DashboardServiceTest {
     }
 
     @Test
-    void teacherStatsUseModulesFromSavedSessionsAndAggregateTheirGrades() {
+    void teacherStatsUseExplicitlyAssignedModulesAndAggregateTheirGrades() {
         Utilisateur teacher = user(7L, "prof@smartcampus.ma", Role.ENSEIGNANT);
         Module module = module(12L, "MATH", "Mathématiques");
-        Seance session = mock(Seance.class);
-        when(session.getModule()).thenReturn(module);
         when(utilisateurs.findByEmail("prof@smartcampus.ma")).thenReturn(Optional.of(teacher));
-        when(seances.findTeacherSessions(7L, null)).thenReturn(List.of(session, session));
+        when(modules.findAllByEnseignant_IdOrderByCodeAsc(7L)).thenReturn(List.of(module));
         Etudiant teacherStudent = teacherStudent(20L);
         Note grade = note(teacherStudent, module, 14.0, StatutDeliberation.ADMIS);
         when(grade.getEtudiant()).thenReturn(teacherStudent);

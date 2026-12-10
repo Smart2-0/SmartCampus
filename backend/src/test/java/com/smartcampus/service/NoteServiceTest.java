@@ -6,14 +6,12 @@ import com.smartcampus.entity.Filiere;
 import com.smartcampus.entity.Module;
 import com.smartcampus.entity.Note;
 import com.smartcampus.entity.Role;
-import com.smartcampus.entity.Seance;
 import com.smartcampus.entity.Semestre;
 import com.smartcampus.entity.StatutDeliberation;
 import com.smartcampus.entity.Utilisateur;
 import com.smartcampus.repository.EtudiantRepository;
 import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.NoteRepository;
-import com.smartcampus.repository.SeanceRepository;
 import com.smartcampus.repository.SemestreRepository;
 import com.smartcampus.repository.UtilisateurRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,14 +45,12 @@ class NoteServiceTest {
     @Mock private EtudiantRepository etudiantRepository;
     @Mock private ModuleRepository moduleRepository;
     @Mock private UtilisateurRepository utilisateurRepository;
-    @Mock private SeanceRepository seanceRepository;
     @Mock private SemestreRepository semestreRepository;
     @InjectMocks private NoteService service;
 
     private Utilisateur teacher;
     private Etudiant student;
     private Module module;
-    private Seance assignment;
 
     @BeforeEach
     void setUp() {
@@ -69,8 +65,6 @@ class NoteServiceTest {
         Filiere studentFiliere = filiere(7L);
         when(student.getFiliere()).thenReturn(studentFiliere);
         module = module(30L, 1.0);
-        assignment = mock(Seance.class);
-        when(assignment.getModule()).thenReturn(module);
     }
 
     @Test
@@ -94,7 +88,6 @@ class NoteServiceTest {
         when(utilisateurRepository.findByEmail(TEACHER_EMAIL)).thenReturn(Optional.of(teacher));
         when(etudiantRepository.findById(20L)).thenReturn(Optional.of(student));
         when(moduleRepository.findById(30L)).thenReturn(Optional.of(module));
-        when(seanceRepository.findTeacherSessions(10L, null)).thenReturn(List.of(assignment));
         when(noteRepository.findByEtudiant_IdAndModule_Id(20L, 30L)).thenReturn(Optional.empty());
         when(noteRepository.save(any(Note.class))).thenAnswer(call -> call.getArgument(0));
 
@@ -124,9 +117,9 @@ class NoteServiceTest {
     }
 
     @Test
-    void teacherSeesOnlyDistinctModulesAssignedThroughTheirSessions() {
+    void teacherSeesModulesExplicitlyAssignedEvenWithoutPlannedSessions() {
         when(utilisateurRepository.findByEmail(TEACHER_EMAIL)).thenReturn(Optional.of(teacher));
-        when(seanceRepository.findTeacherSessions(10L, null)).thenReturn(List.of(assignment, assignment));
+        when(moduleRepository.findAllByEnseignant_IdOrderByCodeAsc(10L)).thenReturn(List.of(module));
 
         var modules = service.modulesForCurrentUser(TEACHER_EMAIL);
 
@@ -147,7 +140,6 @@ class NoteServiceTest {
         when(utilisateurRepository.findByEmail(TEACHER_EMAIL)).thenReturn(Optional.of(teacher));
         when(etudiantRepository.findById(20L)).thenReturn(Optional.of(student));
         when(moduleRepository.findById(30L)).thenReturn(Optional.of(module));
-        when(seanceRepository.findTeacherSessions(10L, null)).thenReturn(List.of(assignment));
         when(noteRepository.findByEtudiant_IdAndModule_Id(20L, 30L)).thenReturn(Optional.of(existing));
         when(noteRepository.save(existing)).thenReturn(existing);
 
@@ -171,7 +163,6 @@ class NoteServiceTest {
         when(existing.getStatutDeliberation()).thenReturn(StatutDeliberation.ADMIS);
         when(noteRepository.findById(99L)).thenReturn(Optional.of(existing));
         when(utilisateurRepository.findByEmail(TEACHER_EMAIL)).thenReturn(Optional.of(teacher));
-        when(seanceRepository.findTeacherSessions(10L, null)).thenReturn(List.of(assignment));
         when(noteRepository.save(existing)).thenReturn(existing);
 
         var result = service.updateNote(99L, new NoteRequest(20L, 30L, 8.0, 10.0), TEACHER_EMAIL);
@@ -198,7 +189,7 @@ class NoteServiceTest {
         when(utilisateurRepository.findByEmail(TEACHER_EMAIL)).thenReturn(Optional.of(teacher));
         when(etudiantRepository.findById(20L)).thenReturn(Optional.of(student));
         when(moduleRepository.findById(30L)).thenReturn(Optional.of(module));
-        when(seanceRepository.findTeacherSessions(10L, null)).thenReturn(List.of());
+        when(module.getEnseignant()).thenReturn(null);
 
         assertThatThrownBy(() -> service.saveNote(new NoteRequest(20L, 30L, 10.0, 10.0), TEACHER_EMAIL))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("403 FORBIDDEN");
@@ -218,7 +209,6 @@ class NoteServiceTest {
         when(utilisateurRepository.findByEmail(TEACHER_EMAIL)).thenReturn(Optional.of(teacher));
         when(etudiantRepository.findById(20L)).thenReturn(Optional.of(student));
         when(moduleRepository.findById(30L)).thenReturn(Optional.of(module));
-        when(seanceRepository.findTeacherSessions(10L, null)).thenReturn(List.of(assignment));
         Filiere otherFiliere = filiere(8L);
         when(student.getFiliere()).thenReturn(otherFiliere);
 
@@ -346,7 +336,6 @@ class NoteServiceTest {
         when(etudiantRepository.findById(20L)).thenReturn(Optional.of(student));
         Note assignedNote = note(13.0, 1.0, 30L);
         when(noteRepository.findAllByEtudiantId(20L)).thenReturn(List.of(assignedNote));
-        when(seanceRepository.findTeacherSessions(10L, null)).thenReturn(List.of(assignment));
 
         assertThat(service.notesByStudent(20L, TEACHER_EMAIL)).hasSize(1);
     }
@@ -378,6 +367,7 @@ class NoteServiceTest {
         when(result.getCredits()).thenReturn(4);
         Semestre moduleSemester = semester(40L, filiere);
         when(result.getSemestre()).thenReturn(moduleSemester);
+        when(result.getEnseignant()).thenReturn(teacher);
         return result;
     }
 
