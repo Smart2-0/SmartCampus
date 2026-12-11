@@ -18,6 +18,7 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import HistoryEduIcon from '@mui/icons-material/HistoryEdu';
 import KeyIcon from '@mui/icons-material/Key';
@@ -56,6 +57,9 @@ function Layout({ children }) {
       : []),
     ...(role === 'ADMIN'
       ? [{ label: 'Enseignants', path: '/admin/enseignants', icon: <CoPresentIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Emploi du temps', path: '/admin/emploi-du-temps', icon: <CalendarMonthIcon /> }]
       : []),
     ...(role === 'ENSEIGNANT'
       ? [{ label: 'Mes modules', path: '/enseignant/modules', icon: <MenuBookIcon /> }]

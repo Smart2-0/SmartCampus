@@ -292,28 +292,61 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 
 ---
 
-## 7. Emplois du Temps & Conflits (`US-09`, `US-10`)
+## 7. Emplois du Temps & Conflits (`SMAR-14` / US-09, `SMAR-15` / US-10)
+
+### 7.1 Planification (`SMAR-14`) — Rôle `ADMIN`
 
 | Méthode | Endpoint | Rôles autorisés | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/emplois-du-temps/generer/{semestreId}` | `ADMIN` | Génère automatiquement l'emploi du temps du semestre (algorithme glouton sans conflits) |
-| `GET` | `/api/emplois-du-temps/semestre/{semestreId}` | `ADMIN`, `ENSEIGNANT`, `ETUDIANT` | Consulte les séances d'un semestre |
-| `GET` | `/api/emplois-du-temps/enseignant/{enseignantId}` | `ADMIN`, `ENSEIGNANT` | Consulte l'emploi du temps d'un enseignant |
-| `POST` | `/api/seances` | `ADMIN` | Ajoute manuellement une séance (retourne `409 Conflict` si conflit salle/enseignant/semestre) |
+| `GET` | `/api/emplois-du-temps/configuration` | `ADMIN` | Jours, créneaux, salles et types de séance prédéfinis |
+| `POST` | `/api/emplois-du-temps/generer/{semestreId}?remplacer=false` | `ADMIN` | Génère l'emploi du temps du semestre (algorithme glouton sans conflit). `remplacer=true` supprime d'abord les séances du semestre. |
+| `GET` | `/api/emplois-du-temps/semestre/{semestreId}` | `ADMIN`, `ENSEIGNANT`, `ETUDIANT` | Séances d'un semestre, triées par jour puis par heure |
+| `POST` | `/api/seances` | `ADMIN` | Ajoute une séance (`201 Created` + `Location`). Renvoie `409` en cas de conflit. |
+| `PUT` | `/api/seances/{id}` | `ADMIN` | Modifie une séance (mêmes contrôles) |
 | `DELETE` | `/api/seances/{id}` | `ADMIN` | Supprime une séance (`204 No Content`) |
 
-* **Payload `POST /api/seances` :**
+* **Payload `POST / PUT /api/seances` :**
 ```json
 {
   "jour": "LUNDI",
   "heureDebut": "08:30",
   "heureFin": "10:30",
-  "salle": "S1",
+  "salle": "A101",
   "typeSeance": "COURS",
   "moduleId": 1,
   "enseignantId": 2
 }
 ```
+  * `jour` : `LUNDI` à `VENDREDI` ; `typeSeance` : `COURS`, `TD` ou `TP` ;
+  * `enseignantId` est **facultatif**. L'enseignant d'une séance est toujours celui du module. S'il est fourni, il doit lui correspondre (`409` sinon) ;
+  * le module doit avoir un enseignant actif (`409`), et `heureDebut` doit précéder `heureFin` (`400`).
+* **Réponse `SeanceResponse` :**
+```json
+{
+  "id": 7, "jour": "LUNDI", "heureDebut": "08:30:00", "heureFin": "10:30:00",
+  "salle": "A101", "typeSeance": "COURS",
+  "moduleId": 1, "moduleCode": "INF-401", "moduleIntitule": "Architecture Microservices",
+  "semestreId": 1, "semestreCode": "S7", "anneeUniversitaire": "2026-2027", "filiereCode": "ILSI",
+  "enseignantId": 2, "enseignantNomComplet": "Salma Bennani"
+}
+```
+* **Réponse de la génération :**
+```json
+{
+  "semestreId": 1, "semestreCode": "S7",
+  "seancesCreees": 2, "seancesSupprimees": 0,
+  "modulesNonPlanifies": [ { "moduleId": 3, "moduleCode": "INF-403", "raison": "Aucun enseignant actif n'est affecté à ce module" } ],
+  "seances": [ "... emploi du temps complet du semestre ..." ]
+}
+```
+* **Règle de conflit :** deux séances sont en conflit si elles se chevauchent le même jour, pendant la **même période**, et qu'elles partagent **la salle, l'enseignant ou le semestre** (même groupe d'étudiants). La même période signifie la même année universitaire et la même parité de semestre : S1, S3, S5… au premier semestre de l'année, S2, S4, S6… au second. Le message `409` précise le conflit, par exemple « Conflit de salle : A101 est déjà occupée le LUNDI 08:30–10:30 (INF-402) ».
+* **Algorithme glouton :**
+  * les modules du semestre sont traités par code ;
+  * pour chaque module, une séance `COURS` est placée dans le premier créneau et la première salle libres, en commençant par les jours les moins chargés pour ce semestre ;
+  * un module sans enseignant actif, ou sans créneau libre, n'est pas placé : il est listé dans `modulesNonPlanifies` sans bloquer les autres ;
+  * une seconde génération sans `remplacer` ne duplique pas les modules déjà planifiés.
+* **Configuration :** salles et créneaux via `PLANNING_SALLES` (défaut `A101,A102,B201,Amphi 1`) et `PLANNING_CRENEAUX` (défaut `08:30-10:30,10:45-12:45,14:00-16:00,16:15-18:15`).
+* Un module planifié ne peut pas être supprimé (`409`) tant que ses séances existent.
 
 ---
 

@@ -12,6 +12,7 @@ import RoleDashboardPage from './pages/RoleDashboardPage';
 import StudentsPage from './pages/StudentsPage';
 import StudentDetailPage from './pages/StudentDetailPage';
 import TeachersPage from './pages/TeachersPage';
+import TimetableAdminPage from './pages/TimetableAdminPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import { getHomeRouteByRole } from './store/authSlice';
 
@@ -46,6 +47,10 @@ function App() {
         <Route
           path="/admin/enseignants"
           element={<Layout><TeachersPage /></Layout>}
+        />
+        <Route
+          path="/admin/emploi-du-temps"
+          element={<Layout><TimetableAdminPage /></Layout>}
         />
         <Route
           path="/admin/historique-academique"

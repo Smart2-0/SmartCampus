@@ -11,6 +11,7 @@ import com.smartcampus.exception.ResourceNotFoundException;
 import com.smartcampus.repository.EnseignantRepository;
 import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.NoteRepository;
+import com.smartcampus.repository.SeanceRepository;
 import com.smartcampus.repository.SemestreRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +43,9 @@ class ModuleServiceTest {
 
     @Mock
     private EnseignantRepository enseignantRepository;
+
+    @Mock
+    private SeanceRepository seanceRepository;
 
     @InjectMocks
     private ModuleService moduleService;
@@ -143,6 +147,20 @@ class ModuleServiceTest {
         assertThatThrownBy(() -> moduleService.delete(999L))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(moduleRepository, never()).deleteById(999L);
+    }
+
+    @Test
+    void deleteIsRefusedWhileTheModuleIsScheduled() {
+        Filiere ilsi = filiere(1L, "ILSI");
+        Semestre s7 = semestre(10L, "S7", ilsi);
+        Module planned = module(100L, "INF-401", "Microservices", 2.0, 4, s7);
+        when(moduleRepository.findById(100L)).thenReturn(Optional.of(planned));
+        when(seanceRepository.existsByModule_Id(100L)).thenReturn(true);
+
+        assertThatThrownBy(() -> moduleService.delete(100L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("emploi du temps");
+        verify(moduleRepository, never()).delete(any(Module.class));
     }
 
     @Test
