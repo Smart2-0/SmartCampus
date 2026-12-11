@@ -471,6 +471,22 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
   * `rang` : rang par moyenne décroissante parmi les semestres complets, les ex aequo partagent le même rang (`null` si incomplet) ;
   * un semestre inconnu renvoie `404`.
 
+### 8.3 Relevé de notes PDF (`SMAR-18`)
+
+| Méthode | Endpoint | Rôles autorisés | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/notes/releve/{etudiantId}/pdf` | `ADMIN`, `ETUDIANT` *(soi-même)* | Télécharge le relevé de notes (`Content-Type: application/pdf`) |
+
+* **En-tête de réponse :** `Content-Disposition: attachment; filename="releve-notes-<CNE>.pdf"`.
+* **Contenu du PDF (A4) :**
+  * en-tête ENSAM Meknès (Université Moulay Ismaïl), titre « RELEVÉ DE NOTES » ;
+  * identité : nom et prénom, CNE, date de naissance si connue, filière, mention « Compte désactivé » le cas échéant ;
+  * un tableau par semestre où l'étudiant a au moins une note : code, module, coefficient, crédits, CC, examen, moyenne, résultat ;
+  * sous chaque tableau, la moyenne du semestre et la décision du jury, ou la mention « Semestre incomplet » ;
+  * rappel de la règle de calcul, et pied de page avec la date d'édition et le numéro de page.
+* Les moyennes et décisions sont celles de l'historique académique (§4) et de la délibération (§8.2).
+* Un autre étudiant ou un enseignant reçoit `403`, un étudiant inconnu `404`.
+
 ---
 
 ## 9. Tableaux de Bord Analytiques (`US-14`)

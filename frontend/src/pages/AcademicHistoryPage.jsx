@@ -5,6 +5,7 @@ import {
   Alert,
   Autocomplete,
   Box,
+  Button,
   Card,
   CardContent,
   Chip,
@@ -19,7 +20,10 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import axiosClient from '../api/axiosClient';
+import { downloadTranscript } from '../services/noteService';
+import { apiErrorMessage } from '../utils/apiError';
 import StatutChip from '../components/notes/StatutChip';
 import { formatNote } from '../components/notes/noteFormat';
 
@@ -146,6 +150,20 @@ export default function AcademicHistoryPage() {
   const [history, setHistory] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
+
+  const telechargerReleve = async () => {
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      await downloadTranscript(history.etudiantId, history.cne);
+    } catch (requestError) {
+      setDownloadError(apiErrorMessage(requestError, 'Impossible de générer le relevé de notes.'));
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     if (!studentId) {
@@ -195,10 +213,21 @@ export default function AcademicHistoryPage() {
                     CNE {history.cne} · Filière actuelle : {history.filiere || 'Non affecté'}
                   </Typography>
                 </Box>
-                {history.actif === false && <Chip label="Compte désactivé" />}
+                <Stack direction="row" spacing={1} alignItems="center">
+                  {history.actif === false && <Chip label="Compte désactivé" />}
+                  <Button
+                    variant="contained"
+                    startIcon={downloading ? <CircularProgress size={18} color="inherit" /> : <PictureAsPdfIcon />}
+                    disabled={downloading}
+                    onClick={telechargerReleve}
+                  >
+                    Relevé de notes (PDF)
+                  </Button>
+                </Stack>
               </Stack>
             </CardContent>
           </Card>
+          {downloadError && <Alert severity="error" onClose={() => setDownloadError('')}>{downloadError}</Alert>}
           {history.semestres.length === 0 ? (
             <Alert severity="info">Aucun semestre ni aucune note ne sont encore enregistrés pour cet étudiant.</Alert>
           ) : (
