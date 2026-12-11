@@ -361,7 +361,7 @@ class FormationControllerIntegrationTest {
 
         // Requete non authentifiee rejetee
         mockMvc.perform(get("/api/filieres"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     private String loginAndGetToken(String email, String password) throws Exception {
