@@ -7,6 +7,7 @@ import com.smartcampus.entity.Semestre;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.exception.ResourceNotFoundException;
 import com.smartcampus.repository.ModuleRepository;
+import com.smartcampus.repository.NoteRepository;
 import com.smartcampus.repository.SemestreRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,10 +23,14 @@ public class ModuleService {
 
     private final ModuleRepository moduleRepository;
     private final SemestreRepository semestreRepository;
+    private final NoteRepository noteRepository;
 
-    public ModuleService(ModuleRepository moduleRepository, SemestreRepository semestreRepository) {
+    public ModuleService(ModuleRepository moduleRepository,
+                         SemestreRepository semestreRepository,
+                         NoteRepository noteRepository) {
         this.moduleRepository = moduleRepository;
         this.semestreRepository = semestreRepository;
+        this.noteRepository = noteRepository;
     }
 
     public List<ModuleResponse> findAll(Long semestreId, Long filiereId) {
@@ -80,6 +85,9 @@ public class ModuleService {
     @Transactional
     public void delete(Long id) {
         Module module = findEntityById(id);
+        if (noteRepository.existsByModule_Id(id)) {
+            throw new ConflictException("Impossible de supprimer le module : des notes y sont enregistrees");
+        }
         moduleRepository.delete(module);
     }
 

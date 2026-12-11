@@ -1,14 +1,19 @@
 package com.smartcampus.config;
 
+import com.smartcampus.entity.Etudiant;
 import com.smartcampus.entity.Filiere;
 import com.smartcampus.entity.Module;
+import com.smartcampus.entity.Note;
 import com.smartcampus.entity.Role;
 import com.smartcampus.entity.Semestre;
 import com.smartcampus.entity.Utilisateur;
+import com.smartcampus.repository.EtudiantRepository;
 import com.smartcampus.repository.FiliereRepository;
 import com.smartcampus.repository.ModuleRepository;
+import com.smartcampus.repository.NoteRepository;
 import com.smartcampus.repository.SemestreRepository;
 import com.smartcampus.repository.UtilisateurRepository;
+import com.smartcampus.service.RegleDeliberation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -16,48 +21,66 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
- * Insere les comptes et donnees de formation de demonstration au demarrage de facon idempotente.
+ * Insere les comptes, formations, dossiers etudiants et notes de demonstration au demarrage
+ * de facon idempotente : rien n'est recree si la donnee existe deja.
  */
 @Component
 public class DataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 
+    static final String DEMO_STUDENT_EMAIL = "etudiant@smartcampus.ma";
+    private static final String DEMO_STUDENT_PASSWORD = "Etudiant@2026";
+
     private final UtilisateurRepository utilisateurRepository;
+    private final EtudiantRepository etudiantRepository;
     private final PasswordEncoder passwordEncoder;
     private final FiliereRepository filiereRepository;
     private final SemestreRepository semestreRepository;
     private final ModuleRepository moduleRepository;
+    private final NoteRepository noteRepository;
+    private final RegleDeliberation regleDeliberation;
 
     public DataSeeder(
             UtilisateurRepository utilisateurRepository,
+            EtudiantRepository etudiantRepository,
             PasswordEncoder passwordEncoder,
             FiliereRepository filiereRepository,
             SemestreRepository semestreRepository,
-            ModuleRepository moduleRepository
+            ModuleRepository moduleRepository,
+            NoteRepository noteRepository,
+            RegleDeliberation regleDeliberation
     ) {
         this.utilisateurRepository = utilisateurRepository;
+        this.etudiantRepository = etudiantRepository;
         this.passwordEncoder = passwordEncoder;
         this.filiereRepository = filiereRepository;
         this.semestreRepository = semestreRepository;
         this.moduleRepository = moduleRepository;
+        this.noteRepository = noteRepository;
+        this.regleDeliberation = regleDeliberation;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
-        seedUsers();
         seedFormations();
+        seedUsers();
+        seedEtudiants();
+        seedNotes();
     }
 
     private void seedUsers() {
         List<SeedAccount> demoAccounts = List.of(
                 new SeedAccount("Alami", "Karim", "admin@smartcampus.ma", "Admin@2026", Role.ADMIN),
-                new SeedAccount("Bennani", "Salma", "enseignant@smartcampus.ma", "Enseignant@2026", Role.ENSEIGNANT),
-                new SeedAccount("El Idrissi", "Youssef", "etudiant@smartcampus.ma", "Etudiant@2026", Role.ETUDIANT)
+                new SeedAccount("Bennani", "Salma", "enseignant@smartcampus.ma", "Enseignant@2026", Role.ENSEIGNANT)
         );
 
         for (SeedAccount account : demoAccounts) {
@@ -74,6 +97,82 @@ public class DataSeeder implements CommandLineRunner {
                 log.info("Compte de demo cree : {} ({})", account.email(), account.role());
             }
         }
+    }
+
+    /**
+     * Les etudiants de demonstration sont de vrais dossiers {@link Etudiant} (CNE, filiere) :
+     * un simple compte de role ETUDIANT n'aurait ni historique ni notes.
+     */
+    private void seedEtudiants() {
+        Filiere ilsi = filiereRepository.findByCodeIgnoreCase("ILSI").orElse(null);
+        Filiere gind = filiereRepository.findByCodeIgnoreCase("GIND").orElse(null);
+        List<SeedStudent> demoStudents = List.of(
+                new SeedStudent("El Idrissi", "Youssef", DEMO_STUDENT_EMAIL, "DEMO-ETU-001",
+                        LocalDate.of(2003, 5, 14), ilsi),
+                new SeedStudent("Amrani", "Salma", "etudiant2@smartcampus.ma", "DEMO-ETU-002",
+                        LocalDate.of(2003, 9, 2), ilsi),
+                new SeedStudent("Tazi", "Omar", "etudiant3@smartcampus.ma", "DEMO-ETU-003",
+                        LocalDate.of(2002, 12, 20), gind)
+        );
+
+        for (SeedStudent student : demoStudents) {
+            if (utilisateurRepository.existsByEmail(student.email()) || etudiantRepository.existsByCne(student.cne())) {
+                continue;
+            }
+            etudiantRepository.save(new Etudiant(
+                    student.nom(),
+                    student.prenom(),
+                    student.email(),
+                    passwordEncoder.encode(DEMO_STUDENT_PASSWORD),
+                    student.cne(),
+                    student.dateNaissance(),
+                    "INSCRIT",
+                    student.filiere()
+            ));
+            log.info("Dossier etudiant de demo cree : {} ({})", student.email(), student.cne());
+        }
+    }
+
+    /**
+     * Notes de demonstration de l'etudiant principal : S7 complet (moyenne et decision calculees),
+     * S8 incomplet (INF-404 non note, decision en attente).
+     */
+    private void seedNotes() {
+        if (noteRepository.count() > 0) {
+            return;
+        }
+        Etudiant demoStudent = etudiantRepository.findByEmail(DEMO_STUDENT_EMAIL).orElse(null);
+        if (demoStudent == null) {
+            if (utilisateurRepository.existsByEmail(DEMO_STUDENT_EMAIL)) {
+                log.warn("Le compte {} existe sans dossier etudiant (base anterieure a SMAR-10) : "
+                        + "reinitialisez la base de demo (docker compose down -v) pour obtenir l'historique de demonstration.",
+                        DEMO_STUDENT_EMAIL);
+            }
+            return;
+        }
+
+        Map<String, Module> modulesByCode = moduleRepository.findAll().stream()
+                .collect(Collectors.toMap(Module::getCode, Function.identity()));
+        List<SeedNote> demoNotes = List.of(
+                new SeedNote("INF-401", 14.0, 15.5),
+                new SeedNote("INF-402", 11.0, 13.0),
+                new SeedNote("INF-403", 9.5, 10.0)
+        );
+
+        int created = 0;
+        for (SeedNote seed : demoNotes) {
+            Module module = modulesByCode.get(seed.moduleCode());
+            if (module == null) {
+                continue;
+            }
+            Note note = new Note(demoStudent, module, seed.noteCC(), seed.noteExamen(), null);
+            Double moyenne = regleDeliberation.moyenneModule(seed.noteCC(), seed.noteExamen());
+            note.setMoyenneModule(moyenne);
+            note.setStatutDeliberation(regleDeliberation.statut(moyenne));
+            noteRepository.save(note);
+            created++;
+        }
+        log.info("Notes de demo inserees pour {} : {}", DEMO_STUDENT_EMAIL, created);
     }
 
     private void seedFormations() {
@@ -106,5 +205,12 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private record SeedAccount(String nom, String prenom, String email, String rawPassword, Role role) {
+    }
+
+    private record SeedStudent(String nom, String prenom, String email, String cne,
+                               LocalDate dateNaissance, Filiere filiere) {
+    }
+
+    private record SeedNote(String moduleCode, Double noteCC, Double noteExamen) {
     }
 }

@@ -102,10 +102,10 @@ class EtudiantServiceTest {
     void listDelegatesSearchAndPaginationToRepository() {
         var pageable = PageRequest.of(0, 10);
         Etudiant student = student(1L);
-        when(etudiantRepository.search("youssef", null, pageable))
+        when(etudiantRepository.search("youssef", null, false, pageable))
                 .thenReturn(new PageImpl<>(List.of(student), pageable, 1));
 
-        var result = etudiantService.list(" youssef ", null, pageable);
+        var result = etudiantService.list(" youssef ", null, false, pageable);
 
         assertThat(result.getTotalElements()).isEqualTo(1);
         assertThat(result.getContent().get(0).cne()).isEqualTo("M130012345");

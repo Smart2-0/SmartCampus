@@ -38,12 +38,12 @@ public class EtudiantService {
     }
 
     @Transactional(readOnly = true)
-    public Page<EtudiantResponse> list(String search, Long filiereId, Pageable pageable) {
+    public Page<EtudiantResponse> list(String search, Long filiereId, boolean inclureInactifs, Pageable pageable) {
         if (filiereId != null && !filiereRepository.existsById(filiereId)) {
             throw notFound("Filière introuvable");
         }
         String query = search == null || search.isBlank() ? null : search.trim();
-        return etudiantRepository.search(query, filiereId, pageable).map(this::toResponse);
+        return etudiantRepository.search(query, filiereId, inclureInactifs, pageable).map(this::toResponse);
     }
 
     @Transactional(readOnly = true)

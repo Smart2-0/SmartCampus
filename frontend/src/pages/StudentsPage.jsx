@@ -24,6 +24,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import HistoryEduIcon from '@mui/icons-material/HistoryEdu';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { useNavigate } from 'react-router-dom';
 import axiosClient from '../api/axiosClient';
@@ -217,6 +218,10 @@ function StudentsPage() {
                     <VisibilityOutlinedIcon />
                   </IconButton>
                   {canManage && <>
+                    <IconButton aria-label={'Historique académique de ' + student.cne}
+                      onClick={() => navigate('/etudiants/' + student.id + '/historique')}>
+                      <HistoryEduIcon />
+                    </IconButton>
                     <IconButton aria-label={'Modifier ' + student.cne} onClick={() => openEdit(student)}><EditOutlinedIcon /></IconButton>
                     <IconButton aria-label={'Désactiver ' + student.cne} color="error" onClick={() => setDeleteTarget(student)}><DeleteOutlineIcon /></IconButton>
                   </>}
