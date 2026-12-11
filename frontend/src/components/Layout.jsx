@@ -64,6 +64,9 @@ function Layout({ children }) {
     ...(role === 'ENSEIGNANT'
       ? [{ label: 'Mes modules', path: '/enseignant/modules', icon: <MenuBookIcon /> }]
       : []),
+    ...(role === 'ENSEIGNANT' || role === 'ETUDIANT'
+      ? [{ label: 'Mon emploi du temps', path: '/emploi-du-temps', icon: <CalendarMonthIcon /> }]
+      : []),
     ...(role === 'ADMIN'
       ? [{ label: 'Historique académique', path: '/admin/historique-academique', icon: <HistoryEduIcon /> }]
       : []),

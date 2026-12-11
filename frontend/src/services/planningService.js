@@ -15,3 +15,9 @@ export const createSeance = (data) => extractData(axiosClient.post('/seances', d
 export const updateSeance = (id, data) => extractData(axiosClient.put(`/seances/${id}`, data));
 
 export const deleteSeance = (id) => axiosClient.delete(`/seances/${id}`);
+
+/** SMAR-15 : emploi du temps de l'utilisateur connecte (enseignant ou etudiant). */
+export const getMyTimetable = (role, userId, semestreId) => {
+  const segment = role === 'ENSEIGNANT' ? 'enseignant' : 'etudiant';
+  return extractData(axiosClient.get(`/emplois-du-temps/${segment}/${userId}`, { params: { semestreId } }));
+};

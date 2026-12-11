@@ -13,6 +13,7 @@ import StudentsPage from './pages/StudentsPage';
 import StudentDetailPage from './pages/StudentDetailPage';
 import TeachersPage from './pages/TeachersPage';
 import TimetableAdminPage from './pages/TimetableAdminPage';
+import TimetablePage from './pages/TimetablePage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import { getHomeRouteByRole } from './store/authSlice';
 
@@ -70,6 +71,13 @@ function App() {
         <Route
           path="/etudiants/:id"
           element={<Layout><StudentDetailPage /></Layout>}
+        />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['ENSEIGNANT', 'ETUDIANT']} />}>
+        <Route
+          path="/emploi-du-temps"
+          element={<Layout><TimetablePage /></Layout>}
         />
       </Route>
 

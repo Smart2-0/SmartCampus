@@ -348,6 +348,26 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 * **Configuration :** salles et créneaux via `PLANNING_SALLES` (défaut `A101,A102,B201,Amphi 1`) et `PLANNING_CRENEAUX` (défaut `08:30-10:30,10:45-12:45,14:00-16:00,16:15-18:15`).
 * Un module planifié ne peut pas être supprimé (`409`) tant que ses séances existent.
 
+### 7.2 Consultation (`SMAR-15`) — Enseignant et étudiant
+
+| Méthode | Endpoint | Rôles autorisés | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/emplois-du-temps/enseignant/{enseignantId}?semestreId=` | `ADMIN`, `ENSEIGNANT` *(soi-même)* | Séances des modules de l'enseignant. Sans `semestreId` : tous ses semestres planifiés. |
+| `GET` | `/api/emplois-du-temps/etudiant/{etudiantId}?semestreId=` | `ADMIN`, `ETUDIANT` *(soi-même)* | Séances de la filière de l'étudiant. Sans `semestreId` : le semestre planifié le plus récent. |
+
+* **Réponse `EmploiDuTempsResponse` :**
+```json
+{
+  "semestres": [ { "id": 1, "code": "S7", "anneeUniversitaire": "2026-2027", "filiereCode": "ILSI" } ],
+  "semestreId": 1,
+  "seances": [ "... SeanceResponse triées par jour puis par heure ..." ]
+}
+```
+  * `semestres` : les semestres qui ont au moins une séance pour cet utilisateur, du plus récent au plus ancien ; ils alimentent la liste de choix de l'écran ;
+  * `semestreId` : le semestre affiché (`null` pour un enseignant qui consulte tous ses semestres) ;
+  * un étudiant sans filière, ou dont la filière n'est pas encore planifiée, reçoit des listes vides (`200`) ;
+  * un `semestreId` absent de `semestres` renvoie `404`, un identifiant inconnu aussi ; un autre enseignant ou un autre étudiant reçoit `403`.
+
 ---
 
 ## 8. Notes, Délibérations & Relevé PDF (`US-11`, `US-12`, `US-13`)
