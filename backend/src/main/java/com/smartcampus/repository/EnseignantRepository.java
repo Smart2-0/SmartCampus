@@ -15,4 +15,6 @@ public interface EnseignantRepository extends JpaRepository<Enseignant, Long> {
     boolean existsByMatriculeIgnoreCaseAndIdNot(String matricule, Long id);
 
     List<Enseignant> findAllByOrderByNomAscPrenomAsc();
+
+    long countByActifTrue();
 }

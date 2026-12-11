@@ -489,17 +489,20 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 
 ---
 
-## 9. Tableaux de Bord Analytiques (`US-14`)
+## 9. Tableaux de Bord Analytiques (`SMAR-19` / US-14)
 
 ### `GET /api/dashboard/stats` *(Authentifié : adapté au rôle connecté)*
-Retourne les KPIs simples calculés en SQL/JPA.
-* **Exemple de réponse `200 OK` (profil `ADMIN`) :**
+Retourne 4 indicateurs et les données d'un graphique selon le profil ; le champ `profil` indique la forme de la réponse. Les effectifs, le taux de réussite et les moyennes sont calculés en base (`count` / `avg` en JPQL).
+
+* **Profil `ADMIN` :**
 ```json
 {
+  "profil": "ADMIN",
   "totalEtudiants": 120,
   "totalEnseignants": 18,
   "totalFilieres": 4,
   "totalModules": 32,
+  "notesCompletes": 410,
   "tauxReussite": 84.5,
   "moyenneGenerale": 13.4,
   "etudiantsParFiliere": [
@@ -508,3 +511,32 @@ Retourne les KPIs simples calculés en SQL/JPA.
   ]
 }
 ```
+  * `totalEtudiants` / `totalEnseignants` : comptes actifs ;
+  * `tauxReussite` : part des notes de module complètes avec une moyenne d'au moins 12, en % à 1 décimale (`null` sans note) ;
+  * `moyenneGenerale` : moyenne des notes de module complètes, à 2 décimales ;
+  * `etudiantsParFiliere` : étudiants actifs par filière, du plus grand effectif au plus petit, plus `Non affecté` s'il y en a.
+* **Profil `ENSEIGNANT` :**
+```json
+{
+  "profil": "ENSEIGNANT",
+  "totalModules": 2, "etudiantsConcernes": 2, "notesCompletes": 3, "notesAttendues": 4,
+  "avancementSaisie": 75.0, "moyenneModules": 13.0,
+  "modules": [
+    { "moduleId": 1, "code": "INF-401", "intitule": "Architecture Microservices", "semestreCode": "S7",
+      "filiereCode": "ILSI", "etudiantsInscrits": 2, "notesCompletes": 2, "moyenne": 13.45 }
+  ]
+}
+```
+* **Profil `ETUDIANT` :**
+```json
+{
+  "profil": "ETUDIANT",
+  "filiere": "ILSI - Ingénierie Logicielle",
+  "dernierSemestre": "S7 2026-2027", "derniereMoyenne": 13.55, "derniereDecision": "ADMIS",
+  "modulesNotes": 3, "modulesValides": 2, "modulesEnAttente": 1, "seancesParSemaine": 2,
+  "moyennesModules": [
+    { "code": "INF-401", "intitule": "Architecture Microservices", "semestreCode": "S7", "moyenne": 14.9, "statut": "ADMIS" }
+  ]
+}
+```
+  * le dernier semestre est le dernier semestre **complet** de l'historique ; les valeurs viennent du même calcul que l'historique et la délibération.

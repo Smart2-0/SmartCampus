@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Box, Stack, Tooltip, Typography } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ErrorIcon from '@mui/icons-material/Error';
@@ -14,14 +15,29 @@ const SEGMENTS = [
   { key: 'incomplets', label: 'Incomplets', color: 'grey.400', ink: '#0b0b0b', Icon: HourglassEmptyIcon, iconColor: 'disabled' },
 ];
 
-const LARGEUR_MIN_LIBELLE = 9;
+// Largeur minimale (px) d'un bloc pour y écrire sa part (« 66,7 % ») avec une marge de chaque côté.
+const LARGEUR_MIN_LIBELLE = 60;
+const ESPACE = 2;
 
 /**
  * Barre segmentée des décisions d'un jury : une seule grandeur (l'effectif) découpée en 4 parts au plus.
  * Chaque bloc porte sa part quand elle tient, le survol et le focus clavier donnent nom, effectif et part.
  */
 export default function DecisionBar({ synthese }) {
+  const barre = useRef(null);
+  const [largeur, setLargeur] = useState(0);
   const total = synthese.effectif;
+  const affichee = total > 0;
+
+  // La barre n'existe pas quand il n'y a personne : on (re)branche l'observateur quand elle apparaît.
+  useEffect(() => {
+    const element = barre.current;
+    if (!element) return undefined;
+    const observateur = new ResizeObserver(([entree]) => setLargeur(entree.contentRect.width));
+    observateur.observe(element);
+    return () => observateur.disconnect();
+  }, [affichee]);
+
   const parts = SEGMENTS
     .map((segment) => ({ ...segment, value: synthese[segment.key] ?? 0 }))
     .filter((segment) => segment.value > 0);
@@ -33,9 +49,11 @@ export default function DecisionBar({ synthese }) {
 
   return (
     <Stack spacing={1.5}>
-      <Box role="img" aria-label={`Répartition des ${total} étudiants — ${resume}`} sx={{ display: 'flex', gap: '2px', height: 28 }}>
+      <Box ref={barre} role="img" aria-label={`Répartition des ${total} étudiants — ${resume}`}
+        sx={{ display: 'flex', gap: `${ESPACE}px`, height: 28 }}>
         {parts.map((part) => {
           const share = (part.value / total) * 100;
+          const largeurBloc = ((largeur - ESPACE * (parts.length - 1)) * part.value) / total;
           return (
             <Tooltip key={part.key} title={`${part.label} : ${part.value} étudiant(s) — ${formatPourcentage(share)}`} arrow>
               <Box
@@ -51,14 +69,13 @@ export default function DecisionBar({ synthese }) {
                   display: 'flex',
                   alignItems: 'center',
                   px: 1,
-                  overflow: 'hidden',
                   fontSize: 13,
                   fontWeight: 600,
                   whiteSpace: 'nowrap',
                   outlineOffset: 2,
                 }}
               >
-                {share >= LARGEUR_MIN_LIBELLE ? formatPourcentage(share) : ''}
+                {largeurBloc >= LARGEUR_MIN_LIBELLE ? formatPourcentage(share) : ''}
               </Box>
             </Tooltip>
           );

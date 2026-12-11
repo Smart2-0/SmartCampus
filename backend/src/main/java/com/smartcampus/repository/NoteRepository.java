@@ -1,6 +1,7 @@
 package com.smartcampus.repository;
 
 import com.smartcampus.entity.Note;
+import com.smartcampus.entity.StatutDeliberation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -42,6 +43,24 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
             where m.semestre.id = :semestreId
             """)
     List<Note> findAllBySemestreId(@Param("semestreId") Long semestreId);
+
+    // --- Indicateurs du tableau de bord (SMAR-19), calcules en base ---
+
+    long countByMoyenneModuleIsNotNull();
+
+    long countByStatutDeliberation(StatutDeliberation statutDeliberation);
+
+    @Query("select avg(n.moyenneModule) from Note n where n.moyenneModule is not null")
+    Double moyenneGenerale();
+
+    @Query("select avg(n.moyenneModule) from Note n where n.module.id = :moduleId and n.moyenneModule is not null")
+    Double moyenneDuModule(@Param("moduleId") Long moduleId);
+
+    @Query("""
+            select avg(n.moyenneModule) from Note n
+            where n.module.enseignant.id = :enseignantId and n.moyenneModule is not null
+            """)
+    Double moyenneDesModulesDe(@Param("enseignantId") Long enseignantId);
 
     /** Notes completes (CC et examen) des etudiants actifs inscrits dans la filiere du module. */
     @Query("""

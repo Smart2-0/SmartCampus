@@ -11,7 +11,7 @@ export default function StatTile({ label, value, detail, icon }) {
         {label}
       </Typography>
       <Typography component="p" sx={{ fontSize: 32, fontWeight: 600, lineHeight: 1.2 }}>{value}</Typography>
-      {detail && <Typography variant="body2" color="text.secondary">{detail}</Typography>}
+      {detail && <Typography variant="body2" component="div" color="text.secondary">{detail}</Typography>}
     </Paper>
   );
 }
