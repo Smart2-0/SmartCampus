@@ -18,4 +18,6 @@ public interface ModuleRepository extends JpaRepository<Module, Long> {
     boolean existsByCodeIgnoreCase(String code);
 
     boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
+
+    List<Module> findByEnseignantIdOrderByCodeAsc(Long enseignantId);
 }

@@ -7,9 +7,11 @@ import AdminUsersPage from './pages/AdminUsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import FormationsPage from './pages/FormationsPage';
 import LoginPage from './pages/LoginPage';
+import MyModulesPage from './pages/MyModulesPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 import StudentsPage from './pages/StudentsPage';
 import StudentDetailPage from './pages/StudentDetailPage';
+import TeachersPage from './pages/TeachersPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import { getHomeRouteByRole } from './store/authSlice';
 
@@ -42,6 +44,10 @@ function App() {
           element={<Layout><AdminUsersPage /></Layout>}
         />
         <Route
+          path="/admin/enseignants"
+          element={<Layout><TeachersPage /></Layout>}
+        />
+        <Route
           path="/admin/historique-academique"
           element={<Layout><AcademicHistoryPage /></Layout>}
         />
@@ -66,6 +72,10 @@ function App() {
         <Route
           path="/enseignant"
           element={<Layout><RoleDashboardPage /></Layout>}
+        />
+        <Route
+          path="/enseignant/modules"
+          element={<Layout><MyModulesPage /></Layout>}
         />
       </Route>
 

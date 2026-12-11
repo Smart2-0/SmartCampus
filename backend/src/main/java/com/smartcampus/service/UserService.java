@@ -7,8 +7,10 @@ import com.smartcampus.dto.RoleUpdateRequest;
 import com.smartcampus.dto.UserCreateRequest;
 import com.smartcampus.dto.UserProfileResponse;
 import com.smartcampus.dto.UserStatusUpdateRequest;
+import com.smartcampus.entity.Enseignant;
 import com.smartcampus.entity.Role;
 import com.smartcampus.entity.Utilisateur;
+import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.UtilisateurRepository;
 import org.hibernate.Hibernate;
 import org.springframework.http.HttpStatus;
@@ -27,12 +29,19 @@ import java.util.Locale;
 @Transactional
 public class UserService {
 
+    static final String PROFIL_METIER_REQUIS = "Les comptes enseignant et étudiant exigent un profil métier : "
+            + "créez-les depuis les écrans Enseignants ou Étudiants";
+
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ModuleRepository moduleRepository;
 
-    public UserService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UtilisateurRepository utilisateurRepository,
+                       PasswordEncoder passwordEncoder,
+                       ModuleRepository moduleRepository) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
+        this.moduleRepository = moduleRepository;
     }
 
     @Transactional(readOnly = true)
@@ -44,6 +53,9 @@ public class UserService {
     }
 
     public UserProfileResponse createUser(UserCreateRequest request) {
+        if (request.role() != Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, PROFIL_METIER_REQUIS);
+        }
         String email = normalizeEmail(request.email());
         if (utilisateurRepository.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette adresse email est déjà utilisée");
@@ -73,9 +85,10 @@ public class UserService {
         if (hasSpecializedProfile(user)) {
             throw conflict("Le rôle est lié au profil métier et ne peut pas être modifié ici");
         }
-        if (user.getRole() == Role.ADMIN
-                && utilisateurRepository.countByRoleAndActifTrueAndIdNot(Role.ADMIN, id) == 0) {
-            throw conflict("Impossible de retirer le rôle du dernier administrateur actif");
+        // Un compte sans profil metier ne peut devenir qu'administrateur : ENSEIGNANT et ETUDIANT
+        // exigent un profil Enseignant / Etudiant (SMAR-12). Un administrateur ne peut donc plus etre retrograde.
+        if (requestedRole != Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, PROFIL_METIER_REQUIS);
         }
 
         user.setRole(requestedRole);
@@ -95,6 +108,10 @@ public class UserService {
         }
 
         user.setActif(willBeActive);
+        if (!willBeActive && Hibernate.unproxy(user) instanceof Enseignant) {
+            // Meme regle que la desactivation depuis l'ecran Enseignants : les modules sont liberes.
+            moduleRepository.findByEnseignantIdOrderByCodeAsc(id).forEach(module -> module.setEnseignant(null));
+        }
         return toProfile(utilisateurRepository.save(user));
     }
 
@@ -134,7 +151,7 @@ public class UserService {
                 user.getEmail(),
                 user.getRole(),
                 user.getActif(),
-                !hasSpecializedProfile(user)
+                !hasSpecializedProfile(user) && user.getRole() != Role.ADMIN
         );
     }
 
