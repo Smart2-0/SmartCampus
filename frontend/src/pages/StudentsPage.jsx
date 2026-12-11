@@ -3,12 +3,16 @@ import { useSelector } from 'react-redux';
 import {
   Alert,
   Button,
+  Checkbox,
+  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   IconButton,
+  MenuItem,
   Paper,
   Stack,
   Table,
@@ -22,12 +26,16 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import SearchIcon from '@mui/icons-material/Search';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined';
 import HistoryEduIcon from '@mui/icons-material/HistoryEdu';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { useNavigate } from 'react-router-dom';
 import axiosClient from '../api/axiosClient';
+
+const SEARCH_DELAY_MS = 400;
 
 const EMPTY_FORM = {
   nom: '', prenom: '', email: '', motDePasse: '', cne: '', dateNaissance: '',
@@ -47,10 +55,11 @@ function StudentsPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+  const [filieres, setFilieres] = useState([]);
   const [searchInput, setSearchInput] = useState('');
-  const [filiereInput, setFiliereInput] = useState('');
   const [search, setSearch] = useState('');
   const [filiereId, setFiliereId] = useState('');
+  const [includeInactive, setIncludeInactive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -73,6 +82,7 @@ function StudentsPage() {
           sort: 'nom,asc',
           search: search || undefined,
           filiereId: filiereId ? Number(filiereId) : undefined,
+          inclureInactifs: canManage && includeInactive ? true : undefined,
         };
         const { data } = await axiosClient.get('/etudiants', { params });
         if (active) {
@@ -87,13 +97,49 @@ function StudentsPage() {
     };
     loadStudents();
     return () => { active = false; };
-  }, [page, size, search, filiereId, reload]);
+  }, [page, size, search, filiereId, includeInactive, canManage, reload]);
+
+  useEffect(() => {
+    axiosClient.get('/filieres')
+      .then(({ data }) => setFilieres(data))
+      .catch(() => setFilieres([]));
+  }, []);
+
+  // Recherche lancee automatiquement apres une courte pause de saisie.
+  useEffect(() => {
+    const value = searchInput.trim();
+    if (value === search) return undefined;
+    const timer = setTimeout(() => {
+      setPage(0);
+      setSearch(value);
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput, search]);
 
   const applyFilters = (event) => {
     event.preventDefault();
     setPage(0);
     setSearch(searchInput.trim());
-    setFiliereId(filiereInput.trim());
+  };
+
+  const changeFiliere = (event) => {
+    setPage(0);
+    setFiliereId(event.target.value);
+  };
+
+  const changeIncludeInactive = (event) => {
+    setPage(0);
+    setIncludeInactive(event.target.checked);
+  };
+
+  const hasFilters = Boolean(searchInput || search || filiereId || includeInactive);
+
+  const resetFilters = () => {
+    setPage(0);
+    setSearchInput('');
+    setSearch('');
+    setFiliereId('');
+    setIncludeInactive(false);
   };
 
   const openCreate = () => {
@@ -112,7 +158,7 @@ function StudentsPage() {
       cne: student.cne,
       dateNaissance: student.dateNaissance,
       statutAcademique: student.statutAcademique,
-      filiereId: student.filiereId || '',
+      filiereId: student.filiereId ? String(student.filiereId) : '',
     });
     setDialogMode('edit');
   };
@@ -182,13 +228,29 @@ function StudentsPage() {
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {success && <Alert severity="success" onClose={() => setSuccess('')}>{success}</Alert>}
 
-      <Stack component="form" direction={{ xs: 'column', sm: 'row' }} spacing={2} onSubmit={applyFilters}>
-        <TextField label="Recherche (nom, email ou CNE)" size="small" value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)} sx={{ minWidth: 280 }} />
-        <TextField label="ID filière" size="small" type="number" value={filiereInput}
-          onChange={(event) => setFiliereInput(event.target.value)} sx={{ width: { sm: 150 } }} />
-        <Button type="submit" variant="outlined">Filtrer</Button>
+      <Stack component="form" direction={{ xs: 'column', md: 'row' }} spacing={2}
+        alignItems={{ md: 'center' }} onSubmit={applyFilters} role="search">
+        <TextField label="Rechercher (nom, prénom, email ou CNE)" size="small" value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)} sx={{ minWidth: 300 }}
+          InputProps={{ startAdornment: <SearchIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} /> }} />
+        <TextField select label="Filière" size="small" value={filiereId} onChange={changeFiliere}
+          sx={{ minWidth: 240 }}>
+          <MenuItem value="">Toutes les filières</MenuItem>
+          {filieres.map((filiere) => (
+            <MenuItem key={filiere.id} value={String(filiere.id)}>{filiere.code} — {filiere.intitule}</MenuItem>
+          ))}
+        </TextField>
+        {canManage && (
+          <FormControlLabel label="Inclure les comptes désactivés"
+            control={<Checkbox checked={includeInactive} onChange={changeIncludeInactive} />} />
+        )}
+        <Button startIcon={<FilterAltOffOutlinedIcon />} onClick={resetFilters} disabled={!hasFilters}>
+          Réinitialiser
+        </Button>
       </Stack>
+      <Typography variant="body2" color="text.secondary" aria-live="polite">
+        {loading ? 'Recherche en cours…' : `${total} étudiant${total > 1 ? 's' : ''} trouvé${total > 1 ? 's' : ''}`}
+      </Typography>
 
       <TableContainer component={Paper}>
         <Table>
@@ -211,7 +273,10 @@ function StudentsPage() {
                 <TableCell>{student.email}</TableCell>
                 <TableCell>{student.dateNaissance}</TableCell>
                 <TableCell>{student.filiereIntitule || 'Non affecté'}</TableCell>
-                <TableCell>{student.statutAcademique}</TableCell>
+                <TableCell>
+                  {student.statutAcademique}
+                  {student.actif === false && <Chip size="small" label="Désactivé" sx={{ ml: 1 }} />}
+                </TableCell>
                 {canViewDetails && <TableCell align="right">
                   <IconButton aria-label={'Consulter la fiche de ' + student.cne}
                     onClick={() => navigate('/etudiants/' + student.id)}>
@@ -223,7 +288,9 @@ function StudentsPage() {
                       <HistoryEduIcon />
                     </IconButton>
                     <IconButton aria-label={'Modifier ' + student.cne} onClick={() => openEdit(student)}><EditOutlinedIcon /></IconButton>
-                    <IconButton aria-label={'Désactiver ' + student.cne} color="error" onClick={() => setDeleteTarget(student)}><DeleteOutlineIcon /></IconButton>
+                    {student.actif !== false && (
+                      <IconButton aria-label={'Désactiver ' + student.cne} color="error" onClick={() => setDeleteTarget(student)}><DeleteOutlineIcon /></IconButton>
+                    )}
                   </>}
                 </TableCell>}
               </TableRow>
@@ -249,8 +316,12 @@ function StudentsPage() {
             <TextField label="Date de naissance" type="date" value={form.dateNaissance} required
               InputLabelProps={{ shrink: true }} onChange={setField('dateNaissance')} />
             <TextField label="Statut académique" value={form.statutAcademique} required onChange={setField('statutAcademique')} />
-            <TextField label="ID filière (facultatif)" type="number" value={form.filiereId} onChange={setField('filiereId')}
-              helperText="Le rattachement aux filières sera sélectionnable depuis leur écran de gestion." />
+            <TextField select label="Filière" value={form.filiereId} onChange={setField('filiereId')}>
+              <MenuItem value="">Non affecté</MenuItem>
+              {filieres.map((filiere) => (
+                <MenuItem key={filiere.id} value={String(filiere.id)}>{filiere.code} — {filiere.intitule}</MenuItem>
+              ))}
+            </TextField>
           </Stack></DialogContent>
           <DialogActions>
             <Button onClick={() => setDialogMode('')} disabled={saving}>Annuler</Button>
