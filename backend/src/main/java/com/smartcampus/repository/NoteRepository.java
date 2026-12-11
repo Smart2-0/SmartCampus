@@ -34,6 +34,15 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 
     Optional<Note> findByEtudiant_IdAndModule_Id(Long etudiantId, Long moduleId);
 
+    @Query("""
+            select n from Note n
+            join fetch n.etudiant e
+            left join fetch e.filiere
+            join fetch n.module m
+            where m.semestre.id = :semestreId
+            """)
+    List<Note> findAllBySemestreId(@Param("semestreId") Long semestreId);
+
     /** Notes completes (CC et examen) des etudiants actifs inscrits dans la filiere du module. */
     @Query("""
             select count(n) from Note n

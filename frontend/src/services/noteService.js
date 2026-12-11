@@ -10,3 +10,6 @@ export const getGradeSheet = (moduleId) => extractData(axiosClient.get(`/notes/m
 export const saveNote = (data) => extractData(axiosClient.post('/notes', data));
 
 export const deleteNote = (id) => axiosClient.delete(`/notes/${id}`);
+
+/** SMAR-17 : délibération d'un semestre (Admin). */
+export const getDeliberation = (semestreId) => extractData(axiosClient.get(`/deliberations/semestre/${semestreId}`));

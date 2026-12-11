@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AcademicHistoryPage from './pages/AcademicHistoryPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import DeliberationPage from './pages/DeliberationPage';
 import FormationsPage from './pages/FormationsPage';
 import GradeEntryPage from './pages/GradeEntryPage';
 import LoginPage from './pages/LoginPage';
@@ -49,6 +50,10 @@ function App() {
         <Route
           path="/admin/enseignants"
           element={<Layout><TeachersPage /></Layout>}
+        />
+        <Route
+          path="/admin/deliberations"
+          element={<Layout><DeliberationPage /></Layout>}
         />
         <Route
           path="/admin/emploi-du-temps"

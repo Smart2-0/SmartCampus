@@ -20,6 +20,7 @@ import {
 } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import GavelIcon from '@mui/icons-material/Gavel';
 import GradingIcon from '@mui/icons-material/Grading';
 import HistoryEduIcon from '@mui/icons-material/HistoryEdu';
 import KeyIcon from '@mui/icons-material/Key';
@@ -70,6 +71,9 @@ function Layout({ children }) {
       : []),
     ...(role === 'ADMIN' || role === 'ENSEIGNANT'
       ? [{ label: 'Saisie des notes', path: '/notes', icon: <GradingIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Délibérations', path: '/admin/deliberations', icon: <GavelIcon /> }]
       : []),
     ...(role === 'ADMIN'
       ? [{ label: 'Historique académique', path: '/admin/historique-academique', icon: <HistoryEduIcon /> }]

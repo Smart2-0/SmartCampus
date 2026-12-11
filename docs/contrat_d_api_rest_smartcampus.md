@@ -435,6 +435,42 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 ```
   * les lignes sont triées par nom ; un étudiant désactivé ou qui a changé de filière reste affiché avec sa note, en lecture seule (`modifiable: false`, `motifLectureSeule`).
 
+### 8.2 Moyennes et délibération (`SMAR-17`) — Rôle `ADMIN`
+
+| Méthode | Endpoint | Rôles autorisés | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/deliberations/semestre/{semestreId}` | `ADMIN` | Procès-verbal de délibération du semestre : synthèse, statistiques par module, résultats par étudiant |
+
+* **Règle de calcul** (la même que l'historique académique et le relevé PDF) :
+  * moyenne de module = CC × 40 % + examen × 60 % ;
+  * moyenne de semestre = Σ (moyenne de module × coefficient) / Σ coefficients, arrondie à 2 décimales ;
+  * la moyenne et la décision du semestre ne sont calculées que si **tous** les modules du semestre ont une moyenne ;
+  * décision : `ADMIS` ≥ 12, `RATTRAPAGE` ≥ 8, `AJOURNE` en dessous.
+* **Étudiants délibérés :** les étudiants actifs de la filière du semestre, plus ceux qui y ont des notes (désactivés ou changés de filière), triés par nom.
+* **Réponse `200 OK` :**
+```json
+{
+  "semestreId": 1, "semestreCode": "S7", "anneeUniversitaire": "2026-2027", "filiere": "ILSI - Ingénierie Logicielle",
+  "totalCoefficients": 4.0,
+  "synthese": {
+    "effectif": 2, "complets": 1, "incomplets": 1, "admis": 1, "rattrapage": 0, "ajournes": 0,
+    "tauxReussite": 100.0, "moyenneGenerale": 13.55, "meilleureMoyenne": 13.55, "plusBasseMoyenne": 13.55
+  },
+  "modules": [
+    { "moduleId": 1, "code": "INF-401", "intitule": "Architecture Microservices", "coefficient": 2.0, "credits": 4,
+      "notesCompletes": 1, "moyenneClasse": 14.9, "admis": 1 }
+  ],
+  "resultats": [
+    { "etudiantId": 3, "cne": "DEMO-ETU-001", "nomComplet": "Youssef El Idrissi", "actif": true,
+      "complet": true, "modulesNotes": 2, "moyenneSemestre": 13.55, "statutDeliberation": "ADMIS", "rang": 1,
+      "notes": [ "... une ligne par module (format de l'historique académique) ..." ] }
+  ]
+}
+```
+  * `tauxReussite` : admis / semestres complets × 100, à 1 décimale (`null` si aucun semestre complet) ;
+  * `rang` : rang par moyenne décroissante parmi les semestres complets, les ex aequo partagent le même rang (`null` si incomplet) ;
+  * un semestre inconnu renvoie `404`.
+
 ---
 
 ## 9. Tableaux de Bord Analytiques (`US-14`)
