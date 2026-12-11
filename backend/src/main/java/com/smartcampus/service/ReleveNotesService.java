@@ -154,7 +154,7 @@ public class ReleveNotesService {
         titre.setSpacingAfter(6);
         document.add(titre);
 
-        PdfPTable table = new PdfPTable(new float[]{1.1f, 3.6f, 0.7f, 0.8f, 0.9f, 0.9f, 1f, 1.2f});
+        PdfPTable table = new PdfPTable(new float[]{1.1f, 3.3f, 0.7f, 1.1f, 0.9f, 0.9f, 1f, 1.2f});
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
         for (String colonne : List.of("Code", "Module", "Coef.", "Crédits", "CC", "Examen", "Moyenne", "Résultat")) {
