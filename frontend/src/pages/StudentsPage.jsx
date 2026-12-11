@@ -24,6 +24,8 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import { useNavigate } from 'react-router-dom';
 import axiosClient from '../api/axiosClient';
 
 const EMPTY_FORM = {
@@ -38,6 +40,8 @@ function errorMessage(error) {
 function StudentsPage() {
   const { role } = useSelector((state) => state.auth);
   const canManage = role === 'ADMIN';
+  const canViewDetails = role === 'ADMIN' || role === 'ENSEIGNANT';
+  const navigate = useNavigate();
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -191,14 +195,14 @@ function StudentsPage() {
             <TableRow>
               <TableCell>CNE</TableCell><TableCell>Étudiant</TableCell><TableCell>Email</TableCell>
               <TableCell>Date de naissance</TableCell><TableCell>Filière</TableCell><TableCell>Statut</TableCell>
-              {canManage && <TableCell align="right">Actions</TableCell>}
+              {canViewDetails && <TableCell align="right">Actions</TableCell>}
             </TableRow>
           </TableHead>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={canManage ? 7 : 6} align="center"><CircularProgress size={24} /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={canViewDetails ? 7 : 6} align="center"><CircularProgress size={24} /></TableCell></TableRow>
             ) : rows.length === 0 ? (
-              <TableRow><TableCell colSpan={canManage ? 7 : 6} align="center">Aucun étudiant trouvé.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={canViewDetails ? 7 : 6} align="center">Aucun étudiant trouvé.</TableCell></TableRow>
             ) : rows.map((student) => (
               <TableRow key={student.id} hover>
                 <TableCell>{student.cne}</TableCell>
@@ -207,9 +211,15 @@ function StudentsPage() {
                 <TableCell>{student.dateNaissance}</TableCell>
                 <TableCell>{student.filiereIntitule || 'Non affecté'}</TableCell>
                 <TableCell>{student.statutAcademique}</TableCell>
-                {canManage && <TableCell align="right">
-                  <IconButton aria-label={'Modifier ' + student.cne} onClick={() => openEdit(student)}><EditOutlinedIcon /></IconButton>
-                  <IconButton aria-label={'Désactiver ' + student.cne} color="error" onClick={() => setDeleteTarget(student)}><DeleteOutlineIcon /></IconButton>
+                {canViewDetails && <TableCell align="right">
+                  <IconButton aria-label={'Consulter la fiche de ' + student.cne}
+                    onClick={() => navigate('/etudiants/' + student.id)}>
+                    <VisibilityOutlinedIcon />
+                  </IconButton>
+                  {canManage && <>
+                    <IconButton aria-label={'Modifier ' + student.cne} onClick={() => openEdit(student)}><EditOutlinedIcon /></IconButton>
+                    <IconButton aria-label={'Désactiver ' + student.cne} color="error" onClick={() => setDeleteTarget(student)}><DeleteOutlineIcon /></IconButton>
+                  </>}
                 </TableCell>}
               </TableRow>
             ))}

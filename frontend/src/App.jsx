@@ -8,6 +8,7 @@ import FormationsPage from './pages/FormationsPage';
 import LoginPage from './pages/LoginPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 import StudentsPage from './pages/StudentsPage';
+import StudentDetailPage from './pages/StudentDetailPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import { getHomeRouteByRole } from './store/authSlice';
 
@@ -45,6 +46,10 @@ function App() {
         <Route
           path="/etudiants"
           element={<Layout><StudentsPage /></Layout>}
+        />
+        <Route
+          path="/etudiants/:id"
+          element={<Layout><StudentDetailPage /></Layout>}
         />
       </Route>
 
