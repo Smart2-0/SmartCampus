@@ -12,7 +12,9 @@ public record ModuleResponse(
         Long semestreId,
         String semestreCode,
         Long filiereId,
-        String filiereCode
+        String filiereCode,
+        Long enseignantId,
+        String enseignantNomComplet
 ) {
 }
 

@@ -47,6 +47,7 @@ function FormationFormDialog({
                   multiline={Boolean(field.multiline)}
                   rows={field.rows}
                   placeholder={field.placeholder}
+                  helperText={field.helperText}
                   fullWidth
                   slotProps={
                     isNumber

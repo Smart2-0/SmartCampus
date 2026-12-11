@@ -5,6 +5,7 @@ import com.smartcampus.dto.FiliereResponse;
 import com.smartcampus.entity.Filiere;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.exception.ResourceNotFoundException;
+import com.smartcampus.repository.EtudiantRepository;
 import com.smartcampus.repository.FiliereRepository;
 import com.smartcampus.repository.SemestreRepository;
 import org.springframework.stereotype.Service;
@@ -21,10 +22,14 @@ public class FiliereService {
 
     private final FiliereRepository filiereRepository;
     private final SemestreRepository semestreRepository;
+    private final EtudiantRepository etudiantRepository;
 
-    public FiliereService(FiliereRepository filiereRepository, SemestreRepository semestreRepository) {
+    public FiliereService(FiliereRepository filiereRepository,
+                          SemestreRepository semestreRepository,
+                          EtudiantRepository etudiantRepository) {
         this.filiereRepository = filiereRepository;
         this.semestreRepository = semestreRepository;
+        this.etudiantRepository = etudiantRepository;
     }
 
     public List<FiliereResponse> findAll() {
@@ -63,6 +68,9 @@ public class FiliereService {
         Filiere filiere = findEntityById(id);
         if (semestreRepository.existsByFiliereId(id)) {
             throw new ConflictException("Impossible de supprimer la filiere : des semestres y sont rattaches");
+        }
+        if (etudiantRepository.existsByFiliereId(id)) {
+            throw new ConflictException("Impossible de supprimer la filiere : des etudiants y sont inscrits");
         }
         filiereRepository.delete(filiere);
     }

@@ -5,6 +5,7 @@ import com.smartcampus.dto.FiliereResponse;
 import com.smartcampus.entity.Filiere;
 import com.smartcampus.exception.ConflictException;
 import com.smartcampus.exception.ResourceNotFoundException;
+import com.smartcampus.repository.EtudiantRepository;
 import com.smartcampus.repository.FiliereRepository;
 import com.smartcampus.repository.SemestreRepository;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,9 @@ class FiliereServiceTest {
 
     @Mock
     private SemestreRepository semestreRepository;
+
+    @Mock
+    private EtudiantRepository etudiantRepository;
 
     @InjectMocks
     private FiliereService filiereService;
@@ -123,6 +127,19 @@ class FiliereServiceTest {
         when(semestreRepository.existsByFiliereId(1L)).thenReturn(false);
         filiereService.delete(1L);
         verify(filiereRepository).delete(existing);
+    }
+
+    @Test
+    void deleteIsRefusedWhileStudentsAreEnrolledInTheFiliere() {
+        Filiere existing = filiere(1L, "ILSI", "Ingenierie", null);
+        when(filiereRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(semestreRepository.existsByFiliereId(1L)).thenReturn(false);
+        when(etudiantRepository.existsByFiliereId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> filiereService.delete(1L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("etudiants");
+        verify(filiereRepository, never()).delete(any());
     }
 
     @Test

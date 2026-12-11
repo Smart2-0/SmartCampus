@@ -1,6 +1,6 @@
 # Contrat d'API REST — Projet SmartCampus
 
-**Version :** 1.0  
+**Version :** 1.1 (clôture Sprint 1)  
 **Base URL (Local / Docker) :** `http://localhost:8080/api`  
 **Format des échanges :** `application/json` (sauf export PDF : `application/pdf`)  
 **Authentification :** JWT Stateless via le header `Authorization: Bearer <token>`
@@ -17,7 +17,7 @@
 * `401 Unauthorized` : Identifiants invalides, token manquant ou expiré.
 * `403 Forbidden` : Utilisateur authentifié mais rôle insuffisant (`@PreAuthorize`) ou compte désactivé.
 * `404 Not Found` : Ressource introuvable.
-* `409 Conflict` : Conflit de données (email/CNE déjà existant, conflit d'emploi du temps salle/enseignant/filière).
+* `409 Conflict` : Conflit de données (email/CNE/matricule/code déjà existant, module déjà affecté à un autre enseignant, suppression bloquée par des données liées, conflit d'emploi du temps salle/enseignant/filière).
 
 ### 1.2 Format standard des erreurs (`GlobalExceptionHandler`)
 ```json
@@ -108,10 +108,12 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 | Méthode | Endpoint | Description | Requête / Paramètres | Réponse |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/users` | Lister les comptes | `?role=ETUDIANT` *(optionnel)* | `200 OK` : Liste `UserProfileResponse` |
-| `POST` | `/api/users` | Créer un compte | `{ nom, prenom, email, motDePasse, role }` | `201 Created` : `UserProfileResponse` |
-| `PUT` | `/api/users/{id}/role` | Modifier le rôle | `{ "role": "ENSEIGNANT" }` | `200 OK` : `UserProfileResponse` |
+| `POST` | `/api/users` | Créer un compte **administrateur** | `{ nom, prenom, email, motDePasse, role: "ADMIN" }` | `201 Created` : `UserProfileResponse` |
+| `PUT` | `/api/users/{id}/role` | Promouvoir un compte sans profil en administrateur | `{ "role": "ADMIN" }` | `200 OK` : `UserProfileResponse` |
 | `PATCH` | `/api/users/{id}/status` | Activer / Désactiver | `{ "actif": false }` | `200 OK` : `UserProfileResponse` |
 | `PUT` | `/api/users/{id}/reset-password` | Réinitialiser le mot de passe | `{ "nouveauMotDePasse": "Temp@2026" }` | `200 OK` : `{ "message": "..." }` |
+
+> **Règle de cohérence (v1.1).** Un compte `ETUDIANT` ou `ENSEIGNANT` doit toujours avoir son profil métier (CNE, filière, matricule...). Ces comptes se créent donc uniquement via `POST /api/etudiants` et `POST /api/enseignants`. `POST /api/users` et `PUT /api/users/{id}/role` refusent tout autre rôle que `ADMIN` (`400 Bad Request`), et le rôle d'un compte qui a déjà un profil métier n'est pas modifiable (`roleModifiable: false`). Désactiver un compte enseignant via `PATCH /status` libère aussi ses modules.
 
 ---
 
@@ -119,12 +121,17 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 
 | Méthode | Endpoint | Rôles autorisés | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/etudiants` | `ADMIN`, `ENSEIGNANT` | Liste paginée (`?page=0&size=10&search=&filiereId=`) |
+| `GET` | `/api/etudiants` | `ADMIN`, `ENSEIGNANT` | Liste paginée, triée par nom (`?page=0&size=10&search=&filiereId=&inclureInactifs=false`) |
 | `GET` | `/api/etudiants/{id}` | `ADMIN`, `ENSEIGNANT`, `ETUDIANT` *(soi-même)* | Détail d'un étudiant |
 | `POST` | `/api/etudiants` | `ADMIN` | Créer un étudiant (et son compte `Utilisateur`) |
 | `PUT` | `/api/etudiants/{id}` | `ADMIN` | Modifier un étudiant |
-| `DELETE` | `/api/etudiants/{id}` | `ADMIN` | Supprimer un étudiant (`204 No Content`) |
+| `DELETE` | `/api/etudiants/{id}` | `ADMIN` | Désactiver un étudiant (suppression logique, `204 No Content`) |
 | `GET` | `/api/etudiants/{id}/historique` | `ADMIN`, `ETUDIANT` *(soi-même)* | Historique académique (filière, semestres, notes, statuts) |
+
+* **Paramètres de recherche (`SMAR-11`) :**
+  * `search` : recherche partielle, insensible à la casse, sur le nom, le prénom, le CNE et l'email ;
+  * `filiereId` : restreint aux étudiants de la filière ;
+  * `inclureInactifs` : `true` affiche aussi les comptes désactivés. Ce paramètre n'est pris en compte que pour un `ADMIN`. Pour un `ENSEIGNANT`, la liste ne contient que les étudiants actifs.
 
 * **Payload `POST / PUT /api/etudiants` :**
 ```json
@@ -140,26 +147,45 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 }
 ```
 
-* **Réponse `GET /api/etudiants/{id}/historique` (`200 OK`) :**
+* **Réponse `GET /api/etudiants/{id}/historique` (`200 OK`, `SMAR-10`) :**
 ```json
 {
   "etudiantId": 3,
-  "nomComplet": "Youssef El Amrani",
-  "cne": "M130012345",
+  "nomComplet": "Youssef El Idrissi",
+  "cne": "DEMO-ETU-001",
   "filiere": "ILSI - Ingénierie Logicielle et Systèmes Intelligents",
+  "actif": true,
   "semestres": [
     {
+      "semestreId": 1,
       "semestreCode": "S7",
       "anneeUniversitaire": "2026-2027",
-      "moyenneSemestre": 14.25,
+      "filiere": "ILSI - Ingénierie Logicielle et Systèmes Intelligents",
+      "complet": true,
+      "moyenneSemestre": 13.55,
       "statutDeliberation": "ADMIS",
       "notes": [
-        { "moduleIntitule": "Génie Logiciel", "moyenneModule": 15.0, "statut": "ADMIS" }
+        {
+          "moduleId": 1,
+          "moduleCode": "INF-401",
+          "moduleIntitule": "Architecture Microservices",
+          "coefficient": 2.0,
+          "credits": 4,
+          "noteCC": 14.0,
+          "noteExamen": 15.5,
+          "moyenneModule": 14.9,
+          "statut": "ADMIS"
+        }
       ]
     }
   ]
 }
 ```
+* **Règles de calcul** (`RegleDeliberation`, réutilisées par le calcul des notes du Sprint 2) :
+  * moyenne du module = CC × 0,40 + Examen × 0,60, arrondie à 2 décimales. Les poids se règlent avec `GRADE_CC_WEIGHT` et `GRADE_EXAM_WEIGHT` ;
+  * moyenne du semestre = moyenne des modules pondérée par les coefficients. Elle n'est calculée que si tous les modules du semestre ont une moyenne. Sinon `complet: false`, et `moyenneSemestre` et `statutDeliberation` valent `null` ;
+  * statut : `ADMIS` si la moyenne est ≥ 12, `RATTRAPAGE` si elle est ≥ 8, sinon `AJOURNE`.
+* L'historique liste les semestres de la filière actuelle et ceux où l'étudiant a des notes (ancienne filière comprise), du plus ancien au plus récent. Il reste consultable par l'`ADMIN` pour un étudiant désactivé.
 
 ---
 
@@ -167,14 +193,15 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 
 | Méthode | Endpoint | Rôles autorisés | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/enseignants` | `ADMIN` | Liste de tous les enseignants |
+| `GET` | `/api/enseignants` | `ADMIN` | Liste de tous les enseignants (actifs et désactivés), triée par nom |
 | `GET` | `/api/enseignants/{id}` | `ADMIN`, `ENSEIGNANT` *(soi-même)* | Détail d'un enseignant |
-| `POST` | `/api/enseignants` | `ADMIN` | Créer un enseignant |
+| `POST` | `/api/enseignants` | `ADMIN` | Créer un enseignant et son compte (`201 Created` + `Location`) |
 | `PUT` | `/api/enseignants/{id}` | `ADMIN` | Modifier un enseignant |
-| `DELETE` | `/api/enseignants/{id}` | `ADMIN` | Supprimer un enseignant (`204 No Content`) |
-| `GET` | `/api/enseignants/{id}/modules` | `ADMIN`, `ENSEIGNANT` | Liste des modules assignés à cet enseignant |
+| `PUT` | `/api/enseignants/{id}/modules` | `ADMIN` | Remplacer la liste des modules affectés : `{ "moduleIds": [1, 2] }` |
+| `DELETE` | `/api/enseignants/{id}` | `ADMIN` | Désactiver un enseignant et libérer ses modules (`204 No Content`) |
+| `GET` | `/api/enseignants/{id}/modules` | `ADMIN`, `ENSEIGNANT` *(soi-même)* | Modules affectés à cet enseignant |
 
-* **Payload `POST / PUT /api/enseignants` :**
+* **Payload `POST /api/enseignants` :**
 ```json
 {
   "nom": "Bennani",
@@ -183,9 +210,33 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
   "motDePasse": "Enseignant@2026",
   "matricule": "ENS-2026-01",
   "specialite": "Génie Logiciel",
-  "grade": "Professeur Habilité"
+  "grade": "Professeur Habilité",
+  "moduleIds": [4]
 }
 ```
+* **Payload `PUT /api/enseignants/{id}` :** idem, sans `motDePasse`. Si `moduleIds` est absent ou `null`, les affectations restent inchangées. Une liste vide retire tous les modules.
+* **Réponse `EnseignantResponse` :**
+```json
+{
+  "id": 2,
+  "nom": "Bennani",
+  "prenom": "Karim",
+  "email": "k.bennani@smartcampus.ma",
+  "matricule": "ENS-2026-01",
+  "specialite": "Génie Logiciel",
+  "grade": "Professeur Habilité",
+  "actif": true,
+  "modules": [
+    { "id": 4, "code": "INF-404", "intitule": "...", "semestreId": 2, "semestreCode": "S8", "filiereId": 1, "filiereCode": "ILSI" }
+  ]
+}
+```
+* **Règles d'affectation :**
+  * un module a au plus un enseignant ;
+  * affecter un module déjà tenu par un autre enseignant renvoie `409`, avec le code du module et le nom de son titulaire actuel ;
+  * un module inconnu renvoie `404`, un identifiant en double dans la liste renvoie `400` ;
+  * un enseignant désactivé ne peut pas recevoir de module (`409`) ;
+  * un matricule ou un email déjà utilisé renvoie `409`.
 
 ---
 
@@ -195,16 +246,19 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 * `GET /api/filieres` *(Authentifié)* — Lister les filières.
 * `POST /api/filieres` *(`ADMIN`)* — Créer : `{ "code": "ILSI", "intitule": "Ingénierie Logicielle", "description": "..." }`.
 * `PUT /api/filieres/{id}` *(`ADMIN`)* — Modifier.
-* `DELETE /api/filieres/{id}` *(`ADMIN`)* — Supprimer (`204 No Content`).
+* `DELETE /api/filieres/{id}` *(`ADMIN`)* — Supprimer (`204 No Content`). Renvoie `409` tant que la filière a des semestres ou des étudiants inscrits.
 
 ### 6.2 Semestres (`/api/semestres`)
 * `GET /api/semestres?filiereId=1` *(Authentifié)* — Lister les semestres (filtrable par filière).
 * `POST /api/semestres` *(`ADMIN`)* — Créer : `{ "code": "S7", "anneeUniversitaire": "2026-2027", "filiereId": 1 }`.
-* `PUT /api/semestres/{id}` *(`ADMIN`)* — Modifier.
-* `DELETE /api/semestres/{id}` *(`ADMIN`)* — Supprimer (`204 No Content`).
+  * le `code` suit le format `S1` à `S10` et est normalisé en majuscules ;
+  * l'`anneeUniversitaire` suit le format `AAAA-AAAA` et couvre deux années consécutives. Sinon : `400` ;
+  * le triplet code, année et filière est unique (`409`).
+* `PUT /api/semestres/{id}` *(`ADMIN`)* — Modifier (mêmes règles).
+* `DELETE /api/semestres/{id}` *(`ADMIN`)* — Supprimer (`204 No Content`). Renvoie `409` tant que le semestre contient des modules.
 
 ### 6.3 Modules (`/api/modules`)
-* `GET /api/modules?semestreId=1` *(Authentifié)* — Lister les modules (filtrable par semestre).
+* `GET /api/modules?semestreId=1&filiereId=1` *(Authentifié)* — Lister les modules (filtrable par semestre et/ou filière).
 * `POST /api/modules` *(`ADMIN`)* — Créer :
 ```json
 {
@@ -216,8 +270,25 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
   "enseignantId": 2
 }
 ```
-* `PUT /api/modules/{id}` *(`ADMIN`)* — Modifier (et/ou réaffecter `enseignantId`).
-* `DELETE /api/modules/{id}` *(`ADMIN`)* — Supprimer (`204 No Content`).
+* `enseignantId` est **facultatif**. Il désigne un enseignant **actif** (`404` s'il est inconnu, `409` s'il est désactivé). C'est le deuxième moyen d'affecter un module, en plus de `PUT /api/enseignants/{id}/modules`.
+* **Réponse `ModuleResponse` :**
+```json
+{
+  "id": 1,
+  "code": "INF-401",
+  "intitule": "Architecture Microservices",
+  "coefficient": 2.0,
+  "credits": 4,
+  "semestreId": 1,
+  "semestreCode": "S7",
+  "filiereId": 1,
+  "filiereCode": "ILSI",
+  "enseignantId": 2,
+  "enseignantNomComplet": "Karim Bennani"
+}
+```
+* `PUT /api/modules/{id}` *(`ADMIN`)* — Modifier (remplacement complet : `enseignantId` absent ou `null` retire l'enseignant).
+* `DELETE /api/modules/{id}` *(`ADMIN`)* — Supprimer (`204 No Content`). Renvoie `409` si des notes y sont enregistrées.
 
 ---
 

@@ -16,6 +16,8 @@ public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
 
     boolean existsByCneAndIdNot(String cne, Long id);
 
+    boolean existsByFiliereId(Long filiereId);
+
     @Query("""
             select e from Etudiant e
             where (:inclureInactifs = true or e.actif = true)
