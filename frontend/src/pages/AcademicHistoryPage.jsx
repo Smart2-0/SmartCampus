@@ -20,12 +20,8 @@ import {
   Typography,
 } from '@mui/material';
 import axiosClient from '../api/axiosClient';
-
-const STATUT_META = {
-  ADMIS: { label: 'Admis', color: 'success' },
-  RATTRAPAGE: { label: 'Rattrapage', color: 'warning' },
-  AJOURNE: { label: 'Ajourné', color: 'error' },
-};
+import StatutChip from '../components/notes/StatutChip';
+import { formatNote } from '../components/notes/noteFormat';
 
 const errorText = (error) => {
   if (error.response?.status === 403) return "Vous n'avez pas accès à cet historique académique.";
@@ -33,16 +29,8 @@ const errorText = (error) => {
   return error.response?.data?.message || error.message || "Impossible de charger l'historique académique.";
 };
 
-const formatNote = (value) => (value === null || value === undefined ? '—' : Number(value).toFixed(2));
-
 const studentLabel = (student) =>
   `${student.prenom} ${student.nom} — ${student.cne}${student.actif === false ? ' (désactivé)' : ''}`;
-
-function StatutChip({ statut }) {
-  if (!statut) return <Chip size="small" variant="outlined" label="En attente" />;
-  const meta = STATUT_META[statut] || { label: statut, color: 'default' };
-  return <Chip size="small" color={meta.color} label={meta.label} />;
-}
 
 /** Recherche d'un étudiant côté serveur (actifs et désactivés), sans charger toute la liste. */
 function StudentSearch({ onSelect }) {

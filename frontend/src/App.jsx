@@ -6,6 +6,7 @@ import AcademicHistoryPage from './pages/AcademicHistoryPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import FormationsPage from './pages/FormationsPage';
+import GradeEntryPage from './pages/GradeEntryPage';
 import LoginPage from './pages/LoginPage';
 import MyModulesPage from './pages/MyModulesPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
@@ -71,6 +72,10 @@ function App() {
         <Route
           path="/etudiants/:id"
           element={<Layout><StudentDetailPage /></Layout>}
+        />
+        <Route
+          path="/notes"
+          element={<Layout><GradeEntryPage /></Layout>}
         />
       </Route>
 

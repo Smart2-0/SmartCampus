@@ -20,6 +20,7 @@ import {
 } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import GradingIcon from '@mui/icons-material/Grading';
 import HistoryEduIcon from '@mui/icons-material/HistoryEdu';
 import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -66,6 +67,9 @@ function Layout({ children }) {
       : []),
     ...(role === 'ENSEIGNANT' || role === 'ETUDIANT'
       ? [{ label: 'Mon emploi du temps', path: '/emploi-du-temps', icon: <CalendarMonthIcon /> }]
+      : []),
+    ...(role === 'ADMIN' || role === 'ENSEIGNANT'
+      ? [{ label: 'Saisie des notes', path: '/notes', icon: <GradingIcon /> }]
       : []),
     ...(role === 'ADMIN'
       ? [{ label: 'Historique académique', path: '/admin/historique-academique', icon: <HistoryEduIcon /> }]

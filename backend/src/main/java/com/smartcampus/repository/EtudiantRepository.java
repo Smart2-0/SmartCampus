@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
@@ -17,6 +18,10 @@ public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
     boolean existsByCneAndIdNot(String cne, Long id);
 
     boolean existsByFiliereId(Long filiereId);
+
+    List<Etudiant> findByFiliereIdAndActifTrue(Long filiereId);
+
+    long countByFiliereIdAndActifTrue(Long filiereId);
 
     @Query("""
             select e from Etudiant e

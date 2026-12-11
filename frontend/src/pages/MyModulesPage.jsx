@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
+  Button,
   CircularProgress,
   Paper,
   Stack,
@@ -14,6 +16,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import GradingIcon from '@mui/icons-material/Grading';
 import axiosClient from '../api/axiosClient';
 
 const errorMessage = (error) => {
@@ -25,6 +28,7 @@ const errorMessage = (error) => {
 
 export default function MyModulesPage() {
   const { user } = useSelector((state) => state.auth);
+  const navigate = useNavigate();
   const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,6 +63,7 @@ export default function MyModulesPage() {
                 <TableCell>Intitulé</TableCell>
                 <TableCell>Semestre</TableCell>
                 <TableCell>Filière</TableCell>
+                <TableCell align="right">Notes</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -68,6 +73,11 @@ export default function MyModulesPage() {
                   <TableCell>{module.intitule}</TableCell>
                   <TableCell>{module.semestreCode}</TableCell>
                   <TableCell>{module.filiereCode}</TableCell>
+                  <TableCell align="right">
+                    <Button size="small" startIcon={<GradingIcon />} onClick={() => navigate(`/notes?module=${module.id}`)}>
+                      Saisir les notes
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

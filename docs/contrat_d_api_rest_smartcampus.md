@@ -370,14 +370,17 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 
 ---
 
-## 8. Notes, Délibérations & Relevé PDF (`US-11`, `US-12`, `US-13`)
+## 8. Notes, Délibérations & Relevé PDF (`SMAR-16` / US-11, `SMAR-17` / US-12, `SMAR-18` / US-13)
+
+### 8.1 Saisie des notes (`SMAR-16`)
 
 | Méthode | Endpoint | Rôles autorisés | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/notes` | `ADMIN`, `ENSEIGNANT` | Saisir ou mettre à jour une note (calcul auto de `moyenneModule` et `statutDeliberation`) |
-| `GET` | `/api/notes/module/{moduleId}` | `ADMIN`, `ENSEIGNANT` | Liste des notes des étudiants d'un module |
-| `GET` | `/api/notes/etudiant/{etudiantId}` | `ADMIN`, `ETUDIANT` *(soi-même)* | Liste des notes et moyennes d'un étudiant |
-| `GET` | `/api/notes/releve/{etudiantId}/pdf` | `ADMIN`, `ETUDIANT` *(soi-même)* | Télécharge le relevé de notes PDF (`Content-Type: application/pdf`) |
+| `GET` | `/api/notes/modules` | `ADMIN`, `ENSEIGNANT` | Modules dont l'utilisateur peut saisir les notes (les siens pour un enseignant, tous pour l'Admin), avec l'avancement de la saisie |
+| `GET` | `/api/notes/module/{moduleId}` | `ADMIN`, `ENSEIGNANT` *(titulaire du module)* | Feuille de notes : étudiants actifs de la filière du module, plus ceux qui y ont déjà une note |
+| `POST` | `/api/notes` | `ADMIN`, `ENSEIGNANT` *(titulaire du module)* | Saisit la note (`201 Created` + `Location`) ou la met à jour si elle existe (`200 OK`) |
+| `DELETE` | `/api/notes/{id}` | `ADMIN`, `ENSEIGNANT` *(titulaire du module)* | Efface une note saisie par erreur (`204 No Content`) |
+| `GET` | `/api/notes/etudiant/{etudiantId}` | `ADMIN`, `ETUDIANT` *(soi-même)* | Notes et moyennes de l'étudiant |
 
 * **Payload `POST /api/notes` :**
 ```json
@@ -388,20 +391,49 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
   "noteExamen": 16.0
 }
 ```
+* **Règles :**
+  * chaque note est comprise entre 0 et 20, avec au plus 2 décimales ; au moins une des deux notes est fournie (`400` avec `validationErrors` sinon) ;
+  * la saisie peut se faire en deux temps (CC puis examen) : `moyenneModule` et `statutDeliberation` restent `null` tant qu'une note manque ;
+  * `moyenneModule` = CC × 40 % + examen × 60 %, arrondie à 2 décimales ; `ADMIS` ≥ 12, `RATTRAPAGE` ≥ 8, `AJOURNE` en dessous ;
+  * un enseignant qui n'est pas titulaire du module reçoit `403` ; un module ou un étudiant inconnu donne `404` ;
+  * l'étudiant doit être inscrit dans la filière du module (`400`) et son compte doit être actif (`409`).
 * **Réponse `201 Created` / `200 OK` :**
 ```json
 {
   "id": 10,
   "etudiantId": 3,
-  "etudiantNom": "Youssef El Amrani",
+  "etudiantNom": "Youssef El Idrissi",
+  "etudiantCne": "DEMO-ETU-001",
   "moduleId": 1,
+  "moduleCode": "INF-401",
   "moduleIntitule": "Architecture Microservices",
   "noteCC": 14.5,
   "noteExamen": 16.0,
   "moyenneModule": 15.4,
-  "statutDeliberation": "ADMIS"
+  "statutDeliberation": "ADMIS",
+  "dateSaisie": "2026-12-11T10:15:00",
+  "saisiePar": "Salma Bennani"
 }
 ```
+* **Feuille de notes `GET /api/notes/module/{moduleId}` :**
+```json
+{
+  "module": {
+    "id": 1, "code": "INF-401", "intitule": "Architecture Microservices", "coefficient": 2.0,
+    "semestreId": 1, "semestreCode": "S7", "anneeUniversitaire": "2026-2027", "filiereCode": "ILSI",
+    "enseignantNomComplet": "Salma Bennani", "etudiantsInscrits": 2, "notesCompletes": 1
+  },
+  "lignes": [
+    {
+      "etudiantId": 3, "cne": "DEMO-ETU-001", "nomComplet": "Youssef El Idrissi",
+      "modifiable": true, "motifLectureSeule": null,
+      "noteId": 10, "noteCC": 14.0, "noteExamen": 15.5, "moyenneModule": 14.9, "statutDeliberation": "ADMIS",
+      "dateSaisie": "2026-12-11T10:15:00", "saisiePar": "Salma Bennani"
+    }
+  ]
+}
+```
+  * les lignes sont triées par nom ; un étudiant désactivé ou qui a changé de filière reste affiché avec sa note, en lecture seule (`modifiable: false`, `motifLectureSeule`).
 
 ---
 
