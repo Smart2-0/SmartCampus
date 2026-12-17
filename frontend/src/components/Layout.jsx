@@ -18,7 +18,10 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import GavelIcon from '@mui/icons-material/Gavel';
+import GradingIcon from '@mui/icons-material/Grading';
 import HistoryEduIcon from '@mui/icons-material/HistoryEdu';
 import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -57,8 +60,20 @@ function Layout({ children }) {
     ...(role === 'ADMIN'
       ? [{ label: 'Enseignants', path: '/admin/enseignants', icon: <CoPresentIcon /> }]
       : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Emploi du temps', path: '/admin/emploi-du-temps', icon: <CalendarMonthIcon /> }]
+      : []),
     ...(role === 'ENSEIGNANT'
       ? [{ label: 'Mes modules', path: '/enseignant/modules', icon: <MenuBookIcon /> }]
+      : []),
+    ...(role === 'ENSEIGNANT' || role === 'ETUDIANT'
+      ? [{ label: 'Mon emploi du temps', path: '/emploi-du-temps', icon: <CalendarMonthIcon /> }]
+      : []),
+    ...(role === 'ADMIN' || role === 'ENSEIGNANT'
+      ? [{ label: 'Saisie des notes', path: '/notes', icon: <GradingIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Délibérations', path: '/admin/deliberations', icon: <GavelIcon /> }]
       : []),
     ...(role === 'ADMIN'
       ? [{ label: 'Historique académique', path: '/admin/historique-academique', icon: <HistoryEduIcon /> }]

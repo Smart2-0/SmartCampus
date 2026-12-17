@@ -1,5 +1,6 @@
 package com.smartcampus.repository;
 
+import com.smartcampus.dto.EffectifFiliereResponse;
 import com.smartcampus.entity.Etudiant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -7,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
@@ -17,6 +19,24 @@ public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
     boolean existsByCneAndIdNot(String cne, Long id);
 
     boolean existsByFiliereId(Long filiereId);
+
+    List<Etudiant> findByFiliereIdAndActifTrue(Long filiereId);
+
+    long countByFiliereIdAndActifTrue(Long filiereId);
+
+    long countByActifTrue();
+
+    long countByActifTrueAndFiliereIsNull();
+
+    /** Effectifs actifs par filiere (SMAR-19), du plus grand au plus petit ; une filiere vide compte 0. */
+    @Query("""
+            select new com.smartcampus.dto.EffectifFiliereResponse(f.code, count(e))
+            from Filiere f
+            left join Etudiant e on e.filiere = f and e.actif = true
+            group by f.id, f.code
+            order by count(e) desc, f.code
+            """)
+    List<EffectifFiliereResponse> effectifsParFiliere();
 
     @Query("""
             select e from Etudiant e

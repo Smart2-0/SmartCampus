@@ -292,39 +292,95 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
 
 ---
 
-## 7. Emplois du Temps & Conflits (`US-09`, `US-10`)
+## 7. Emplois du Temps & Conflits (`SMAR-14` / US-09, `SMAR-15` / US-10)
+
+### 7.1 Planification (`SMAR-14`) — Rôle `ADMIN`
 
 | Méthode | Endpoint | Rôles autorisés | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/emplois-du-temps/generer/{semestreId}` | `ADMIN` | Génère automatiquement l'emploi du temps du semestre (algorithme glouton sans conflits) |
-| `GET` | `/api/emplois-du-temps/semestre/{semestreId}` | `ADMIN`, `ENSEIGNANT`, `ETUDIANT` | Consulte les séances d'un semestre |
-| `GET` | `/api/emplois-du-temps/enseignant/{enseignantId}` | `ADMIN`, `ENSEIGNANT` | Consulte l'emploi du temps d'un enseignant |
-| `POST` | `/api/seances` | `ADMIN` | Ajoute manuellement une séance (retourne `409 Conflict` si conflit salle/enseignant/semestre) |
+| `GET` | `/api/emplois-du-temps/configuration` | `ADMIN` | Jours, créneaux, salles et types de séance prédéfinis |
+| `POST` | `/api/emplois-du-temps/generer/{semestreId}?remplacer=false` | `ADMIN` | Génère l'emploi du temps du semestre (algorithme glouton sans conflit). `remplacer=true` supprime d'abord les séances du semestre. |
+| `GET` | `/api/emplois-du-temps/semestre/{semestreId}` | `ADMIN`, `ENSEIGNANT`, `ETUDIANT` | Séances d'un semestre, triées par jour puis par heure |
+| `POST` | `/api/seances` | `ADMIN` | Ajoute une séance (`201 Created` + `Location`). Renvoie `409` en cas de conflit. |
+| `PUT` | `/api/seances/{id}` | `ADMIN` | Modifie une séance (mêmes contrôles) |
 | `DELETE` | `/api/seances/{id}` | `ADMIN` | Supprime une séance (`204 No Content`) |
 
-* **Payload `POST /api/seances` :**
+* **Payload `POST / PUT /api/seances` :**
 ```json
 {
   "jour": "LUNDI",
   "heureDebut": "08:30",
   "heureFin": "10:30",
-  "salle": "S1",
+  "salle": "A101",
   "typeSeance": "COURS",
   "moduleId": 1,
   "enseignantId": 2
 }
 ```
+  * `jour` : `LUNDI` à `VENDREDI` ; `typeSeance` : `COURS`, `TD` ou `TP` ;
+  * `enseignantId` est **facultatif**. L'enseignant d'une séance est toujours celui du module. S'il est fourni, il doit lui correspondre (`409` sinon) ;
+  * le module doit avoir un enseignant actif (`409`), et `heureDebut` doit précéder `heureFin` (`400`).
+* **Réponse `SeanceResponse` :**
+```json
+{
+  "id": 7, "jour": "LUNDI", "heureDebut": "08:30:00", "heureFin": "10:30:00",
+  "salle": "A101", "typeSeance": "COURS",
+  "moduleId": 1, "moduleCode": "INF-401", "moduleIntitule": "Architecture Microservices",
+  "semestreId": 1, "semestreCode": "S7", "anneeUniversitaire": "2026-2027", "filiereCode": "ILSI",
+  "enseignantId": 2, "enseignantNomComplet": "Salma Bennani"
+}
+```
+* **Réponse de la génération :**
+```json
+{
+  "semestreId": 1, "semestreCode": "S7",
+  "seancesCreees": 2, "seancesSupprimees": 0,
+  "modulesNonPlanifies": [ { "moduleId": 3, "moduleCode": "INF-403", "raison": "Aucun enseignant actif n'est affecté à ce module" } ],
+  "seances": [ "... emploi du temps complet du semestre ..." ]
+}
+```
+* **Règle de conflit :** deux séances sont en conflit si elles se chevauchent le même jour, pendant la **même période**, et qu'elles partagent **la salle, l'enseignant ou le semestre** (même groupe d'étudiants). La même période signifie la même année universitaire et la même parité de semestre : S1, S3, S5… au premier semestre de l'année, S2, S4, S6… au second. Le message `409` précise le conflit, par exemple « Conflit de salle : A101 est déjà occupée le LUNDI 08:30–10:30 (INF-402) ».
+* **Algorithme glouton :**
+  * les modules du semestre sont traités par code ;
+  * pour chaque module, une séance `COURS` est placée dans le premier créneau et la première salle libres, en commençant par les jours les moins chargés pour ce semestre ;
+  * un module sans enseignant actif, ou sans créneau libre, n'est pas placé : il est listé dans `modulesNonPlanifies` sans bloquer les autres ;
+  * une seconde génération sans `remplacer` ne duplique pas les modules déjà planifiés.
+* **Configuration :** salles et créneaux via `PLANNING_SALLES` (défaut `A101,A102,B201,Amphi 1`) et `PLANNING_CRENEAUX` (défaut `08:30-10:30,10:45-12:45,14:00-16:00,16:15-18:15`).
+* Un module planifié ne peut pas être supprimé (`409`) tant que ses séances existent.
 
----
-
-## 8. Notes, Délibérations & Relevé PDF (`US-11`, `US-12`, `US-13`)
+### 7.2 Consultation (`SMAR-15`) — Enseignant et étudiant
 
 | Méthode | Endpoint | Rôles autorisés | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/notes` | `ADMIN`, `ENSEIGNANT` | Saisir ou mettre à jour une note (calcul auto de `moyenneModule` et `statutDeliberation`) |
-| `GET` | `/api/notes/module/{moduleId}` | `ADMIN`, `ENSEIGNANT` | Liste des notes des étudiants d'un module |
-| `GET` | `/api/notes/etudiant/{etudiantId}` | `ADMIN`, `ETUDIANT` *(soi-même)* | Liste des notes et moyennes d'un étudiant |
-| `GET` | `/api/notes/releve/{etudiantId}/pdf` | `ADMIN`, `ETUDIANT` *(soi-même)* | Télécharge le relevé de notes PDF (`Content-Type: application/pdf`) |
+| `GET` | `/api/emplois-du-temps/enseignant/{enseignantId}?semestreId=` | `ADMIN`, `ENSEIGNANT` *(soi-même)* | Séances des modules de l'enseignant. Sans `semestreId` : tous ses semestres planifiés. |
+| `GET` | `/api/emplois-du-temps/etudiant/{etudiantId}?semestreId=` | `ADMIN`, `ETUDIANT` *(soi-même)* | Séances de la filière de l'étudiant. Sans `semestreId` : le semestre planifié le plus récent. |
+
+* **Réponse `EmploiDuTempsResponse` :**
+```json
+{
+  "semestres": [ { "id": 1, "code": "S7", "anneeUniversitaire": "2026-2027", "filiereCode": "ILSI" } ],
+  "semestreId": 1,
+  "seances": [ "... SeanceResponse triées par jour puis par heure ..." ]
+}
+```
+  * `semestres` : les semestres qui ont au moins une séance pour cet utilisateur, du plus récent au plus ancien ; ils alimentent la liste de choix de l'écran ;
+  * `semestreId` : le semestre affiché (`null` pour un enseignant qui consulte tous ses semestres) ;
+  * un étudiant sans filière, ou dont la filière n'est pas encore planifiée, reçoit des listes vides (`200`) ;
+  * un `semestreId` absent de `semestres` renvoie `404`, un identifiant inconnu aussi ; un autre enseignant ou un autre étudiant reçoit `403`.
+
+---
+
+## 8. Notes, Délibérations & Relevé PDF (`SMAR-16` / US-11, `SMAR-17` / US-12, `SMAR-18` / US-13)
+
+### 8.1 Saisie des notes (`SMAR-16`)
+
+| Méthode | Endpoint | Rôles autorisés | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/notes/modules` | `ADMIN`, `ENSEIGNANT` | Modules dont l'utilisateur peut saisir les notes (les siens pour un enseignant, tous pour l'Admin), avec l'avancement de la saisie |
+| `GET` | `/api/notes/module/{moduleId}` | `ADMIN`, `ENSEIGNANT` *(titulaire du module)* | Feuille de notes : étudiants actifs de la filière du module, plus ceux qui y ont déjà une note |
+| `POST` | `/api/notes` | `ADMIN`, `ENSEIGNANT` *(titulaire du module)* | Saisit la note (`201 Created` + `Location`) ou la met à jour si elle existe (`200 OK`) |
+| `DELETE` | `/api/notes/{id}` | `ADMIN`, `ENSEIGNANT` *(titulaire du module)* | Efface une note saisie par erreur (`204 No Content`) |
+| `GET` | `/api/notes/etudiant/{etudiantId}` | `ADMIN`, `ETUDIANT` *(soi-même)* | Notes et moyennes de l'étudiant |
 
 * **Payload `POST /api/notes` :**
 ```json
@@ -335,34 +391,118 @@ Permet à l'utilisateur connecté de modifier son propre mot de passe.
   "noteExamen": 16.0
 }
 ```
+* **Règles :**
+  * chaque note est comprise entre 0 et 20, avec au plus 2 décimales ; au moins une des deux notes est fournie (`400` avec `validationErrors` sinon) ;
+  * la saisie peut se faire en deux temps (CC puis examen) : `moyenneModule` et `statutDeliberation` restent `null` tant qu'une note manque ;
+  * `moyenneModule` = CC × 40 % + examen × 60 %, arrondie à 2 décimales ; `ADMIS` ≥ 12, `RATTRAPAGE` ≥ 8, `AJOURNE` en dessous ;
+  * un enseignant qui n'est pas titulaire du module reçoit `403` ; un module ou un étudiant inconnu donne `404` ;
+  * l'étudiant doit être inscrit dans la filière du module (`400`) et son compte doit être actif (`409`).
 * **Réponse `201 Created` / `200 OK` :**
 ```json
 {
   "id": 10,
   "etudiantId": 3,
-  "etudiantNom": "Youssef El Amrani",
+  "etudiantNom": "Youssef El Idrissi",
+  "etudiantCne": "DEMO-ETU-001",
   "moduleId": 1,
+  "moduleCode": "INF-401",
   "moduleIntitule": "Architecture Microservices",
   "noteCC": 14.5,
   "noteExamen": 16.0,
   "moyenneModule": 15.4,
-  "statutDeliberation": "ADMIS"
+  "statutDeliberation": "ADMIS",
+  "dateSaisie": "2026-12-11T10:15:00",
+  "saisiePar": "Salma Bennani"
 }
 ```
+* **Feuille de notes `GET /api/notes/module/{moduleId}` :**
+```json
+{
+  "module": {
+    "id": 1, "code": "INF-401", "intitule": "Architecture Microservices", "coefficient": 2.0,
+    "semestreId": 1, "semestreCode": "S7", "anneeUniversitaire": "2026-2027", "filiereCode": "ILSI",
+    "enseignantNomComplet": "Salma Bennani", "etudiantsInscrits": 2, "notesCompletes": 1
+  },
+  "lignes": [
+    {
+      "etudiantId": 3, "cne": "DEMO-ETU-001", "nomComplet": "Youssef El Idrissi",
+      "modifiable": true, "motifLectureSeule": null,
+      "noteId": 10, "noteCC": 14.0, "noteExamen": 15.5, "moyenneModule": 14.9, "statutDeliberation": "ADMIS",
+      "dateSaisie": "2026-12-11T10:15:00", "saisiePar": "Salma Bennani"
+    }
+  ]
+}
+```
+  * les lignes sont triées par nom ; un étudiant désactivé ou qui a changé de filière reste affiché avec sa note, en lecture seule (`modifiable: false`, `motifLectureSeule`).
+
+### 8.2 Moyennes et délibération (`SMAR-17`) — Rôle `ADMIN`
+
+| Méthode | Endpoint | Rôles autorisés | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/deliberations/semestre/{semestreId}` | `ADMIN` | Procès-verbal de délibération du semestre : synthèse, statistiques par module, résultats par étudiant |
+
+* **Règle de calcul** (la même que l'historique académique et le relevé PDF) :
+  * moyenne de module = CC × 40 % + examen × 60 % ;
+  * moyenne de semestre = Σ (moyenne de module × coefficient) / Σ coefficients, arrondie à 2 décimales ;
+  * la moyenne et la décision du semestre ne sont calculées que si **tous** les modules du semestre ont une moyenne ;
+  * décision : `ADMIS` ≥ 12, `RATTRAPAGE` ≥ 8, `AJOURNE` en dessous.
+* **Étudiants délibérés :** les étudiants actifs de la filière du semestre, plus ceux qui y ont des notes (désactivés ou changés de filière), triés par nom.
+* **Réponse `200 OK` :**
+```json
+{
+  "semestreId": 1, "semestreCode": "S7", "anneeUniversitaire": "2026-2027", "filiere": "ILSI - Ingénierie Logicielle",
+  "totalCoefficients": 4.0,
+  "synthese": {
+    "effectif": 2, "complets": 1, "incomplets": 1, "admis": 1, "rattrapage": 0, "ajournes": 0,
+    "tauxReussite": 100.0, "moyenneGenerale": 13.55, "meilleureMoyenne": 13.55, "plusBasseMoyenne": 13.55
+  },
+  "modules": [
+    { "moduleId": 1, "code": "INF-401", "intitule": "Architecture Microservices", "coefficient": 2.0, "credits": 4,
+      "notesCompletes": 1, "moyenneClasse": 14.9, "admis": 1 }
+  ],
+  "resultats": [
+    { "etudiantId": 3, "cne": "DEMO-ETU-001", "nomComplet": "Youssef El Idrissi", "actif": true,
+      "complet": true, "modulesNotes": 2, "moyenneSemestre": 13.55, "statutDeliberation": "ADMIS", "rang": 1,
+      "notes": [ "... une ligne par module (format de l'historique académique) ..." ] }
+  ]
+}
+```
+  * `tauxReussite` : admis / semestres complets × 100, à 1 décimale (`null` si aucun semestre complet) ;
+  * `rang` : rang par moyenne décroissante parmi les semestres complets, les ex aequo partagent le même rang (`null` si incomplet) ;
+  * un semestre inconnu renvoie `404`.
+
+### 8.3 Relevé de notes PDF (`SMAR-18`)
+
+| Méthode | Endpoint | Rôles autorisés | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/notes/releve/{etudiantId}/pdf` | `ADMIN`, `ETUDIANT` *(soi-même)* | Télécharge le relevé de notes (`Content-Type: application/pdf`) |
+
+* **En-tête de réponse :** `Content-Disposition: attachment; filename="releve-notes-<CNE>.pdf"`.
+* **Contenu du PDF (A4) :**
+  * en-tête ENSAM Meknès (Université Moulay Ismaïl), titre « RELEVÉ DE NOTES » ;
+  * identité : nom et prénom, CNE, date de naissance si connue, filière, mention « Compte désactivé » le cas échéant ;
+  * un tableau par semestre où l'étudiant a au moins une note : code, module, coefficient, crédits, CC, examen, moyenne, résultat ;
+  * sous chaque tableau, la moyenne du semestre et la décision du jury, ou la mention « Semestre incomplet » ;
+  * rappel de la règle de calcul, et pied de page avec la date d'édition et le numéro de page.
+* Les moyennes et décisions sont celles de l'historique académique (§4) et de la délibération (§8.2).
+* Un autre étudiant ou un enseignant reçoit `403`, un étudiant inconnu `404`.
 
 ---
 
-## 9. Tableaux de Bord Analytiques (`US-14`)
+## 9. Tableaux de Bord Analytiques (`SMAR-19` / US-14)
 
 ### `GET /api/dashboard/stats` *(Authentifié : adapté au rôle connecté)*
-Retourne les KPIs simples calculés en SQL/JPA.
-* **Exemple de réponse `200 OK` (profil `ADMIN`) :**
+Retourne 4 indicateurs et les données d'un graphique selon le profil ; le champ `profil` indique la forme de la réponse. Les effectifs, le taux de réussite et les moyennes sont calculés en base (`count` / `avg` en JPQL).
+
+* **Profil `ADMIN` :**
 ```json
 {
+  "profil": "ADMIN",
   "totalEtudiants": 120,
   "totalEnseignants": 18,
   "totalFilieres": 4,
   "totalModules": 32,
+  "notesCompletes": 410,
   "tauxReussite": 84.5,
   "moyenneGenerale": 13.4,
   "etudiantsParFiliere": [
@@ -371,3 +511,32 @@ Retourne les KPIs simples calculés en SQL/JPA.
   ]
 }
 ```
+  * `totalEtudiants` / `totalEnseignants` : comptes actifs ;
+  * `tauxReussite` : part des notes de module complètes avec une moyenne d'au moins 12, en % à 1 décimale (`null` sans note) ;
+  * `moyenneGenerale` : moyenne des notes de module complètes, à 2 décimales ;
+  * `etudiantsParFiliere` : étudiants actifs par filière, du plus grand effectif au plus petit, plus `Non affecté` s'il y en a.
+* **Profil `ENSEIGNANT` :**
+```json
+{
+  "profil": "ENSEIGNANT",
+  "totalModules": 2, "etudiantsConcernes": 2, "notesCompletes": 3, "notesAttendues": 4,
+  "avancementSaisie": 75.0, "moyenneModules": 13.0,
+  "modules": [
+    { "moduleId": 1, "code": "INF-401", "intitule": "Architecture Microservices", "semestreCode": "S7",
+      "filiereCode": "ILSI", "etudiantsInscrits": 2, "notesCompletes": 2, "moyenne": 13.45 }
+  ]
+}
+```
+* **Profil `ETUDIANT` :**
+```json
+{
+  "profil": "ETUDIANT",
+  "filiere": "ILSI - Ingénierie Logicielle",
+  "dernierSemestre": "S7 2026-2027", "derniereMoyenne": 13.55, "derniereDecision": "ADMIS",
+  "modulesNotes": 3, "modulesValides": 2, "modulesEnAttente": 1, "seancesParSemaine": 2,
+  "moyennesModules": [
+    { "code": "INF-401", "intitule": "Architecture Microservices", "semestreCode": "S7", "moyenne": 14.9, "statut": "ADMIS" }
+  ]
+}
+```
+  * le dernier semestre est le dernier semestre **complet** de l'historique ; les valeurs viennent du même calcul que l'historique et la délibération.

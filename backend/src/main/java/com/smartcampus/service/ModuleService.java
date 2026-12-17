@@ -10,6 +10,7 @@ import com.smartcampus.exception.ResourceNotFoundException;
 import com.smartcampus.repository.EnseignantRepository;
 import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.NoteRepository;
+import com.smartcampus.repository.SeanceRepository;
 import com.smartcampus.repository.SemestreRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,15 +28,18 @@ public class ModuleService {
     private final SemestreRepository semestreRepository;
     private final NoteRepository noteRepository;
     private final EnseignantRepository enseignantRepository;
+    private final SeanceRepository seanceRepository;
 
     public ModuleService(ModuleRepository moduleRepository,
                          SemestreRepository semestreRepository,
                          NoteRepository noteRepository,
-                         EnseignantRepository enseignantRepository) {
+                         EnseignantRepository enseignantRepository,
+                         SeanceRepository seanceRepository) {
         this.moduleRepository = moduleRepository;
         this.semestreRepository = semestreRepository;
         this.noteRepository = noteRepository;
         this.enseignantRepository = enseignantRepository;
+        this.seanceRepository = seanceRepository;
     }
 
     public List<ModuleResponse> findAll(Long semestreId, Long filiereId) {
@@ -94,6 +98,10 @@ public class ModuleService {
         Module module = findEntityById(id);
         if (noteRepository.existsByModule_Id(id)) {
             throw new ConflictException("Impossible de supprimer le module : des notes y sont enregistrees");
+        }
+        if (seanceRepository.existsByModule_Id(id)) {
+            throw new ConflictException("Impossible de supprimer le module : il est planifie dans l'emploi du temps "
+                    + "(supprimez d'abord ses seances)");
         }
         moduleRepository.delete(module);
     }

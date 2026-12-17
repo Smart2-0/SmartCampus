@@ -1,25 +1,20 @@
 package com.smartcampus.service;
 
 import com.smartcampus.dto.HistoriqueAcademiqueResponse;
-import com.smartcampus.dto.NoteHistoriqueResponse;
 import com.smartcampus.dto.SemestreHistoriqueResponse;
 import com.smartcampus.entity.Etudiant;
 import com.smartcampus.entity.Filiere;
-import com.smartcampus.entity.Module;
 import com.smartcampus.entity.Note;
 import com.smartcampus.entity.Semestre;
-import com.smartcampus.entity.StatutDeliberation;
 import com.smartcampus.repository.EtudiantRepository;
 import com.smartcampus.repository.ModuleRepository;
 import com.smartcampus.repository.NoteRepository;
 import com.smartcampus.repository.SemestreRepository;
-import com.smartcampus.service.RegleDeliberation.MoyenneCoefficient;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,7 +42,7 @@ public class HistoriqueAcademiqueService {
     private final SemestreRepository semestreRepository;
     private final ModuleRepository moduleRepository;
     private final NoteRepository noteRepository;
-    private final RegleDeliberation regleDeliberation;
+    private final CalculBilanSemestre calculBilanSemestre;
 
     public HistoriqueAcademiqueService(EtudiantRepository etudiantRepository,
                                        SemestreRepository semestreRepository,
@@ -58,7 +53,7 @@ public class HistoriqueAcademiqueService {
         this.semestreRepository = semestreRepository;
         this.moduleRepository = moduleRepository;
         this.noteRepository = noteRepository;
-        this.regleDeliberation = regleDeliberation;
+        this.calculBilanSemestre = new CalculBilanSemestre(regleDeliberation);
     }
 
     /**
@@ -100,62 +95,7 @@ public class HistoriqueAcademiqueService {
     }
 
     private SemestreHistoriqueResponse bilanSemestre(Semestre semestre, Map<Long, Note> noteParModule) {
-        List<Module> modules = moduleRepository.findBySemestreId(semestre.getId()).stream()
-                .sorted(Comparator.comparing(Module::getCode))
-                .toList();
-
-        List<NoteHistoriqueResponse> lignes = new ArrayList<>();
-        List<MoyenneCoefficient> moyennes = new ArrayList<>();
-        for (Module module : modules) {
-            Note note = noteParModule.get(module.getId());
-            Double moyenne = moyenneModule(note);
-            if (moyenne != null) {
-                moyennes.add(new MoyenneCoefficient(moyenne, module.getCoefficient()));
-            }
-            lignes.add(new NoteHistoriqueResponse(
-                    module.getId(),
-                    module.getCode(),
-                    module.getIntitule(),
-                    module.getCoefficient(),
-                    module.getCredits(),
-                    note == null ? null : note.getNoteCC(),
-                    note == null ? null : note.getNoteExamen(),
-                    moyenne,
-                    statutModule(note, moyenne)
-            ));
-        }
-
-        // Pas de moyenne ni de decision tant qu'un module du semestre n'est pas note.
-        boolean complet = !modules.isEmpty() && moyennes.size() == modules.size();
-        Double moyenneSemestre = complet ? regleDeliberation.moyennePonderee(moyennes) : null;
-
-        return new SemestreHistoriqueResponse(
-                semestre.getId(),
-                semestre.getCode(),
-                semestre.getAnneeUniversitaire(),
-                libelle(semestre.getFiliere()),
-                complet,
-                moyenneSemestre,
-                regleDeliberation.statut(moyenneSemestre),
-                lignes
-        );
-    }
-
-    private Double moyenneModule(Note note) {
-        if (note == null) {
-            return null;
-        }
-        if (note.getMoyenneModule() != null) {
-            return note.getMoyenneModule();
-        }
-        return regleDeliberation.moyenneModule(note.getNoteCC(), note.getNoteExamen());
-    }
-
-    private StatutDeliberation statutModule(Note note, Double moyenne) {
-        if (note != null && note.getStatutDeliberation() != null) {
-            return note.getStatutDeliberation();
-        }
-        return regleDeliberation.statut(moyenne);
+        return calculBilanSemestre.bilan(semestre, moduleRepository.findBySemestreId(semestre.getId()), noteParModule);
     }
 
     private static String libelle(Filiere filiere) {

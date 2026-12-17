@@ -5,13 +5,17 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AcademicHistoryPage from './pages/AcademicHistoryPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import DeliberationPage from './pages/DeliberationPage';
 import FormationsPage from './pages/FormationsPage';
+import GradeEntryPage from './pages/GradeEntryPage';
 import LoginPage from './pages/LoginPage';
 import MyModulesPage from './pages/MyModulesPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 import StudentsPage from './pages/StudentsPage';
 import StudentDetailPage from './pages/StudentDetailPage';
 import TeachersPage from './pages/TeachersPage';
+import TimetableAdminPage from './pages/TimetableAdminPage';
+import TimetablePage from './pages/TimetablePage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import { getHomeRouteByRole } from './store/authSlice';
 
@@ -48,6 +52,14 @@ function App() {
           element={<Layout><TeachersPage /></Layout>}
         />
         <Route
+          path="/admin/deliberations"
+          element={<Layout><DeliberationPage /></Layout>}
+        />
+        <Route
+          path="/admin/emploi-du-temps"
+          element={<Layout><TimetableAdminPage /></Layout>}
+        />
+        <Route
           path="/admin/historique-academique"
           element={<Layout><AcademicHistoryPage /></Layout>}
         />
@@ -65,6 +77,17 @@ function App() {
         <Route
           path="/etudiants/:id"
           element={<Layout><StudentDetailPage /></Layout>}
+        />
+        <Route
+          path="/notes"
+          element={<Layout><GradeEntryPage /></Layout>}
+        />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['ENSEIGNANT', 'ETUDIANT']} />}>
+        <Route
+          path="/emploi-du-temps"
+          element={<Layout><TimetablePage /></Layout>}
         />
       </Route>
 
