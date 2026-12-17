@@ -6,6 +6,7 @@ import com.smartcampus.dto.UserProfileResponse;
 import com.smartcampus.entity.Utilisateur;
 import com.smartcampus.repository.UtilisateurRepository;
 import com.smartcampus.security.JwtService;
+import org.hibernate.Hibernate;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -74,7 +75,8 @@ public class AuthService {
                 utilisateur.getPrenom(),
                 utilisateur.getEmail(),
                 utilisateur.getRole(),
-                utilisateur.getActif()
+                utilisateur.getActif(),
+                Hibernate.getClass(utilisateur) == Utilisateur.class
         );
     }
 }

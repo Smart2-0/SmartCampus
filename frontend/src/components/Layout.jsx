@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AppBar,
   Box,
@@ -18,9 +18,17 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import GavelIcon from '@mui/icons-material/Gavel';
+import GradingIcon from '@mui/icons-material/Grading';
+import HistoryEduIcon from '@mui/icons-material/HistoryEdu';
+import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
 import MenuIcon from '@mui/icons-material/Menu';
+import CoPresentIcon from '@mui/icons-material/CoPresent';
+import PeopleIcon from '@mui/icons-material/People';
 import SchoolIcon from '@mui/icons-material/School';
 import { getHomeRouteByRole, logout } from '../store/authSlice';
 
@@ -37,9 +45,50 @@ function Layout({ children }) {
   const { user, role } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const roleMeta = ROLE_LABELS[role] || { label: role || 'Utilisateur', color: 'default' };
   const homePath = getHomeRouteByRole(role);
+  const navItems = [
+    { label: 'Tableau de bord', path: homePath, icon: <DashboardIcon /> },
+    ...(role === 'ADMIN' || role === 'ENSEIGNANT'
+      ? [{ label: 'Étudiants', path: '/etudiants', icon: <SchoolIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Formations', path: '/admin/formations', icon: <MenuBookIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Enseignants', path: '/admin/enseignants', icon: <CoPresentIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Emploi du temps', path: '/admin/emploi-du-temps', icon: <CalendarMonthIcon /> }]
+      : []),
+    ...(role === 'ENSEIGNANT'
+      ? [{ label: 'Mes modules', path: '/enseignant/modules', icon: <MenuBookIcon /> }]
+      : []),
+    ...(role === 'ENSEIGNANT' || role === 'ETUDIANT'
+      ? [{ label: 'Mon emploi du temps', path: '/emploi-du-temps', icon: <CalendarMonthIcon /> }]
+      : []),
+    ...(role === 'ADMIN' || role === 'ENSEIGNANT'
+      ? [{ label: 'Saisie des notes', path: '/notes', icon: <GradingIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Délibérations', path: '/admin/deliberations', icon: <GavelIcon /> }]
+      : []),
+    ...(role === 'ADMIN'
+      ? [{ label: 'Historique académique', path: '/admin/historique-academique', icon: <HistoryEduIcon /> }]
+      : []),
+    ...(role === 'ETUDIANT'
+      ? [{ label: 'Mon historique', path: '/historique-academique', icon: <HistoryEduIcon /> }]
+      : []),
+    ...(role === 'ADMIN' ? [{ label: 'Gestion des comptes', path: '/admin/users', icon: <PeopleIcon /> }] : []),
+    { label: 'Mot de passe', path: '/profil/mot-de-passe', icon: <KeyIcon /> },
+  ];
+
+  const handleNavigate = (path) => {
+    navigate(path);
+    setMobileOpen(false);
+  };
 
   const handleLogout = () => {
     dispatch(logout());
@@ -50,20 +99,23 @@ function Layout({ children }) {
     <Box>
       <Toolbar sx={{ gap: 1 }}>
         <SchoolIcon color="primary" />
-        <Typography variant="h6" fontWeight={700} noWrap>
+        <Typography variant="h6" fontWeight={700} color="#1E293B" noWrap>
           SmartCampus
         </Typography>
       </Toolbar>
       <Divider />
       <List>
-        <ListItem disablePadding>
-          <ListItemButton selected onClick={() => navigate(homePath)}>
-            <ListItemIcon>
-              <DashboardIcon color="primary" />
-            </ListItemIcon>
-            <ListItemText primary="Tableau de bord" />
-          </ListItemButton>
-        </ListItem>
+        {navItems.map((item) => (
+          <ListItem key={item.path} disablePadding>
+            <ListItemButton
+              selected={location.pathname === item.path}
+              onClick={() => handleNavigate(item.path)}
+            >
+              <ListItemIcon>{item.icon}</ListItemIcon>
+              <ListItemText primary={item.label} />
+            </ListItemButton>
+          </ListItem>
+        ))}
       </List>
     </Box>
   );
@@ -73,8 +125,8 @@ function Layout({ children }) {
       <AppBar
         position="fixed"
         sx={{
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-          ml: { md: `${DRAWER_WIDTH}px` },
+          width: { md: 'calc(100% - ' + DRAWER_WIDTH + 'px)' },
+          ml: { md: DRAWER_WIDTH + 'px' },
         }}
       >
         <Toolbar>
@@ -143,7 +195,7 @@ function Layout({ children }) {
         sx={{
           flexGrow: 1,
           p: 3,
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          width: { md: 'calc(100% - ' + DRAWER_WIDTH + 'px)' },
         }}
       >
         <Toolbar />

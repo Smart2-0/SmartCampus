@@ -3,7 +3,7 @@ package com.smartcampus.dto;
 import com.smartcampus.entity.Role;
 
 /**
- * Profil de l'utilisateur authentifie.
+ * Profil utilisateur sans donnée d'authentification sensible.
  */
 public record UserProfileResponse(
         Long id,
@@ -11,6 +11,7 @@ public record UserProfileResponse(
         String prenom,
         String email,
         Role role,
-        Boolean actif
+        Boolean actif,
+        boolean roleModifiable
 ) {
 }
