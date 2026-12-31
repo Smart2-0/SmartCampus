@@ -111,6 +111,7 @@ class AuthServiceTest {
         assertThat(profile.nom()).isEqualTo("Bennani");
         assertThat(profile.role()).isEqualTo(Role.ENSEIGNANT);
         assertThat(profile.actif()).isTrue();
+        assertThat(profile.roleModifiable()).isTrue();
     }
 
     @Test
