@@ -96,7 +96,7 @@ class ReleveNotesServiceTest {
     @Test
     void formattingHelpers() {
         assertThat(ReleveNotesService.nombre(13.5, 2)).isEqualTo("13,50");
-        assertThat(ReleveNotesService.nombre(null, 2)).isEqualTo("—");
+        assertThat(ReleveNotesService.nombre(null, 2)).isEqualTo("-");
         assertThat(ReleveNotesService.libelleStatut(StatutDeliberation.AJOURNE, "-")).isEqualTo("Ajourné");
         assertThat(ReleveNotesService.libelleStatut(null, "En attente")).isEqualTo("En attente");
         assertThat(ReleveNotesService.nomFichier(null)).isEqualTo("releve-notes-etudiant.pdf");

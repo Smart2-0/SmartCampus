@@ -51,7 +51,7 @@ function ChangePasswordPage() {
   };
 
   return (
-    <Stack spacing={3} maxWidth={640}>
+    <Stack spacing={3} sx={{ width: '100%', maxWidth: 900, mx: 'auto' }}>
       <div>
         <Typography variant="h4" fontWeight={700}>Mot de passe</Typography>
         <Typography color="text.secondary">Modifie le mot de passe de ton compte connecté.</Typography>

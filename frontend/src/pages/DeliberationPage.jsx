@@ -146,8 +146,8 @@ export default function DeliberationPage() {
             <StatTile label="Moyenne générale" value={formatMoyenne(synthese.moyenneGenerale)}
               detail="Sur 20, semestres complets" />
             <StatTile label="Écart des moyennes"
-              value={synthese.complets ? `${formatMoyenne(synthese.plusBasseMoyenne)} – ${formatMoyenne(synthese.meilleureMoyenne)}` : '—'}
-              detail="Plus basse – meilleure" />
+              value={synthese.complets ? `${formatMoyenne(synthese.plusBasseMoyenne)} - ${formatMoyenne(synthese.meilleureMoyenne)}` : '-'}
+              detail="Plus basse - meilleure" />
           </Box>
 
           <Paper variant="outlined" sx={{ p: 2.5 }}>
@@ -189,7 +189,7 @@ export default function DeliberationPage() {
                 <TableBody>
                   {resultats.map((resultat) => (
                     <TableRow key={resultat.etudiantId}>
-                      <TableCell>{resultat.rang ?? '—'}</TableCell>
+                      <TableCell>{resultat.rang ?? '-'}</TableCell>
                       <TableCell>
                         <Typography fontWeight={600}>
                           {resultat.nomComplet}{!resultat.actif && ' (désactivé)'}

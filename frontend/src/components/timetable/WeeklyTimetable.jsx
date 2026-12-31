@@ -46,12 +46,12 @@ export default function WeeklyTimetable({
                 <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
                     <Typography variant="caption" color="primary.main" fontWeight={700}>
-                      {formatHeure(seance.heureDebut)} – {formatHeure(seance.heureFin)}
+                      {formatHeure(seance.heureDebut)} - {formatHeure(seance.heureFin)}
                     </Typography>
                     <Chip size="small" label={TYPE_LABELS[seance.typeSeance] || seance.typeSeance} />
                   </Stack>
                   <Typography variant="body2" fontWeight={700} sx={{ mt: 0.5 }}>
-                    {seance.moduleCode} — {seance.moduleIntitule}
+                    {seance.moduleCode} - {seance.moduleIntitule}
                   </Typography>
                   <Typography variant="caption" display="block" color="text.secondary">
                     Salle : {seance.salle}

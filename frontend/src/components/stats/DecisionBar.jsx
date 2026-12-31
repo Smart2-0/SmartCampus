@@ -49,13 +49,13 @@ export default function DecisionBar({ synthese }) {
 
   return (
     <Stack spacing={1.5}>
-      <Box ref={barre} role="img" aria-label={`Répartition des ${total} étudiants — ${resume}`}
+      <Box ref={barre} role="img" aria-label={`Répartition des ${total} étudiants - ${resume}`}
         sx={{ display: 'flex', gap: `${ESPACE}px`, height: 28 }}>
         {parts.map((part) => {
           const share = (part.value / total) * 100;
           const largeurBloc = ((largeur - ESPACE * (parts.length - 1)) * part.value) / total;
           return (
-            <Tooltip key={part.key} title={`${part.label} : ${part.value} étudiant(s) — ${formatPourcentage(share)}`} arrow>
+            <Tooltip key={part.key} title={`${part.label} : ${part.value} étudiant(s) - ${formatPourcentage(share)}`} arrow>
               <Box
                 tabIndex={0}
                 aria-label={`${part.label} : ${part.value} étudiant(s), ${formatPourcentage(share)}`}

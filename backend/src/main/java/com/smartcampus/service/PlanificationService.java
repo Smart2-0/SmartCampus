@@ -237,7 +237,7 @@ public class PlanificationService {
                     || !memePeriode(semestre, autreSemestre)) {
                 continue;
             }
-            String quand = autre.getJour() + " " + HEURE.format(autre.getHeureDebut()) + "–"
+            String quand = autre.getJour() + " " + HEURE.format(autre.getHeureDebut()) + "-"
                     + HEURE.format(autre.getHeureFin()) + " (" + autre.getModule().getCode() + ")";
             if (autre.getSalle().equalsIgnoreCase(candidate.getSalle())) {
                 return Optional.of("Conflit de salle : " + autre.getSalle() + " est déjà occupée le " + quand);

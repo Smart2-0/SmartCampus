@@ -139,7 +139,7 @@ function Layout({ children }) {
             <MenuIcon />
           </IconButton>
           <Typography variant="h6" sx={{ flexGrow: 1 }} noWrap>
-            ENSAM Meknès — Espace {roleMeta.label}
+            ENSAM Meknès - Espace {roleMeta.label}
           </Typography>
           <Stack direction="row" spacing={1.5} alignItems="center">
             {user && (
@@ -151,7 +151,12 @@ function Layout({ children }) {
               label={roleMeta.label}
               color={roleMeta.color}
               size="small"
-              sx={{ bgcolor: 'rgba(255,255,255,0.9)', fontWeight: 600 }}
+              sx={{
+                bgcolor: '#e8f1fb',
+                color: '#17324d',
+                fontWeight: 600,
+                '& .MuiChip-label': { color: '#17324d' },
+              }}
             />
             <Button
               color="inherit"

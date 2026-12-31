@@ -237,7 +237,7 @@ function StudentsPage() {
           sx={{ minWidth: 240 }}>
           <MenuItem value="">Toutes les filières</MenuItem>
           {filieres.map((filiere) => (
-            <MenuItem key={filiere.id} value={String(filiere.id)}>{filiere.code} — {filiere.intitule}</MenuItem>
+            <MenuItem key={filiere.id} value={String(filiere.id)}>{filiere.code} - {filiere.intitule}</MenuItem>
           ))}
         </TextField>
         {canManage && (
@@ -319,7 +319,7 @@ function StudentsPage() {
             <TextField select label="Filière" value={form.filiereId} onChange={setField('filiereId')}>
               <MenuItem value="">Non affecté</MenuItem>
               {filieres.map((filiere) => (
-                <MenuItem key={filiere.id} value={String(filiere.id)}>{filiere.code} — {filiere.intitule}</MenuItem>
+                <MenuItem key={filiere.id} value={String(filiere.id)}>{filiere.code} - {filiere.intitule}</MenuItem>
               ))}
             </TextField>
           </Stack></DialogContent>

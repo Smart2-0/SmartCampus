@@ -5,11 +5,11 @@ export const STATUT_META = {
   AJOURNE: { label: 'Ajourné', color: 'error' },
 };
 
-export const formatNote = (value) => (value === null || value === undefined ? '—' : Number(value).toFixed(2));
+export const formatNote = (value) => (value === null || value === undefined ? '-' : Number(value).toFixed(2));
 
 export const formatDateHeure = (value) => (value
   ? new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
-  : '—');
+  : '-');
 
 /**
  * Lit une note saisie au clavier (virgule ou point) : vide = pas de note.

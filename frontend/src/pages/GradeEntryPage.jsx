@@ -30,7 +30,7 @@ import { deleteNote, getGradableModules, getGradeSheet, saveNote } from '../serv
 import { apiErrorMessage } from '../utils/apiError';
 
 const libelleModule = (module) =>
-  `${module.code} — ${module.intitule} · ${module.semestreCode} ${module.filiereCode} ${module.anneeUniversitaire}`;
+  `${module.code} - ${module.intitule} · ${module.semestreCode} ${module.filiereCode} ${module.anneeUniversitaire}`;
 
 function NoteField({ label, nom, texte, erreur, disabled, onChange }) {
   return (
@@ -41,7 +41,7 @@ function NoteField({ label, nom, texte, erreur, disabled, onChange }) {
       disabled={disabled}
       error={Boolean(erreur)}
       helperText={erreur || undefined}
-      placeholder="—"
+      placeholder="-"
       sx={{ width: 110 }}
       slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': `${label} de ${nom}` } }}
     />
@@ -216,7 +216,7 @@ export default function GradeEntryPage() {
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="space-between">
                 <Box>
-                  <Typography fontWeight={700}>{infos.code} — {infos.intitule}</Typography>
+                  <Typography fontWeight={700}>{infos.code} - {infos.intitule}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     {infos.semestreCode} · {infos.filiereCode} · {infos.anneeUniversitaire} · coefficient {infos.coefficient}
                     {' · '}enseignant : {infos.enseignantNomComplet ?? 'non affecté'}
