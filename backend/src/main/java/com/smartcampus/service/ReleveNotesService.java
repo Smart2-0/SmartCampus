@@ -79,7 +79,7 @@ public class ReleveNotesService {
             Document document = new Document(PageSize.A4, 40, 40, 40, 50);
             PdfWriter writer = PdfWriter.getInstance(document, sortie);
             writer.setPageEvent(new PiedDePage(polices.petite, historique.nomComplet(), maintenant));
-            document.addTitle("Relevé de notes — " + historique.nomComplet());
+            document.addTitle("Relevé de notes - " + historique.nomComplet());
             document.addCreator("SmartCampus");
             document.open();
 
@@ -102,10 +102,10 @@ public class ReleveNotesService {
     }
 
     private static void entete(Document document, Polices polices) {
-        centre(document, "Royaume du Maroc — Université Moulay Ismaïl", polices.petite, 0);
+        centre(document, "Royaume du Maroc - Université Moulay Ismaïl", polices.petite, 0);
         Font titreEcole = new Font(polices.titre);
         titreEcole.setColor(BLEU_ENSAM);
-        centre(document, "École Nationale Supérieure d'Arts et Métiers — Meknès", titreEcole, 2);
+        centre(document, "École Nationale Supérieure d'Arts et Métiers - Meknès", titreEcole, 2);
         Paragraph titre = new Paragraph("RELEVÉ DE NOTES", polices.sousTitre);
         titre.setAlignment(Element.ALIGN_CENTER);
         titre.setSpacingBefore(14);
@@ -148,8 +148,8 @@ public class ReleveNotesService {
     }
 
     private static void semestre(Document document, Polices polices, SemestreHistoriqueResponse semestre) {
-        Paragraph titre = new Paragraph("Semestre " + semestre.semestreCode() + " — Année universitaire "
-                + semestre.anneeUniversitaire() + " — " + semestre.filiere(), polices.sousTitre);
+        Paragraph titre = new Paragraph("Semestre " + semestre.semestreCode() + " - Année universitaire "
+                + semestre.anneeUniversitaire() + " - " + semestre.filiere(), polices.sousTitre);
         titre.setSpacingBefore(16);
         titre.setSpacingAfter(6);
         document.add(titre);
@@ -167,7 +167,7 @@ public class ReleveNotesService {
             cellule(table, note.moduleCode(), polices.normale, Element.ALIGN_LEFT);
             cellule(table, note.moduleIntitule(), polices.normale, Element.ALIGN_LEFT);
             cellule(table, nombre(note.coefficient(), 1), polices.normale, Element.ALIGN_RIGHT);
-            cellule(table, note.credits() == null ? "—" : String.valueOf(note.credits()), polices.normale, Element.ALIGN_RIGHT);
+            cellule(table, note.credits() == null ? "-" : String.valueOf(note.credits()), polices.normale, Element.ALIGN_RIGHT);
             cellule(table, nombre(note.noteCC(), 2), polices.normale, Element.ALIGN_RIGHT);
             cellule(table, nombre(note.noteExamen(), 2), polices.normale, Element.ALIGN_RIGHT);
             cellule(table, nombre(note.moyenneModule(), 2), polices.gras, Element.ALIGN_RIGHT);
@@ -181,7 +181,7 @@ public class ReleveNotesService {
             bilan.add(new Chunk("Moyenne du semestre : ", polices.normale));
             bilan.add(new Chunk(nombre(semestre.moyenneSemestre(), 2) + " / 20", polices.gras));
             bilan.add(new Chunk("    Décision du jury : ", polices.normale));
-            bilan.add(new Chunk(libelleStatut(semestre.statutDeliberation(), "—"), polices.gras));
+            bilan.add(new Chunk(libelleStatut(semestre.statutDeliberation(), "-"), polices.gras));
         } else {
             bilan.add(new Chunk("Semestre incomplet : la moyenne et la décision seront établies quand tous les "
                     + "modules seront notés.", polices.italique));
@@ -190,7 +190,7 @@ public class ReleveNotesService {
     }
 
     private static void cellule(PdfPTable table, String texte, Font police, int alignement) {
-        PdfPCell cellule = new PdfPCell(new Phrase(texte == null ? "—" : texte, police));
+        PdfPCell cellule = new PdfPCell(new Phrase(texte == null ? "-" : texte, police));
         cellule.setPadding(4);
         cellule.setHorizontalAlignment(alignement);
         table.addCell(cellule);
@@ -216,7 +216,7 @@ public class ReleveNotesService {
     }
 
     static String nombre(Double valeur, int decimales) {
-        return valeur == null ? "—" : String.format(Locale.FRANCE, "%." + decimales + "f", valeur);
+        return valeur == null ? "-" : String.format(Locale.FRANCE, "%." + decimales + "f", valeur);
     }
 
     private static boolean aUneNote(NoteHistoriqueResponse note) {
@@ -264,8 +264,8 @@ public class ReleveNotesService {
 
         @Override
         public void onEndPage(PdfWriter writer, Document document) {
-            String texte = "SmartCampus — Relevé de notes de " + etudiant + " — édité le " + edition.format(DATE_HEURE)
-                    + " — page " + writer.getPageNumber();
+            String texte = "SmartCampus - Relevé de notes de " + etudiant + " - édité le " + edition.format(DATE_HEURE)
+                    + " - page " + writer.getPageNumber();
             ColumnText.showTextAligned(writer.getDirectContent(), Element.ALIGN_CENTER, new Phrase(texte, police),
                     (document.left() + document.right()) / 2, document.bottom() - 25, 0);
         }

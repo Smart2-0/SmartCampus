@@ -34,7 +34,7 @@ const errorText = (error) => {
 };
 
 const studentLabel = (student) =>
-  `${student.prenom} ${student.nom} — ${student.cne}${student.actif === false ? ' (désactivé)' : ''}`;
+  `${student.prenom} ${student.nom} - ${student.cne}${student.actif === false ? ' (désactivé)' : ''}`;
 
 /** Recherche d'un étudiant côté serveur (actifs et désactivés), sans charger toute la liste. */
 function StudentSearch({ onSelect }) {
@@ -118,7 +118,7 @@ function SemesterCard({ semester }) {
               <TableBody>
                 {semester.notes.map((note) => (
                   <TableRow key={note.moduleId}>
-                    <TableCell>{note.moduleCode} — {note.moduleIntitule}</TableCell>
+                    <TableCell>{note.moduleCode} - {note.moduleIntitule}</TableCell>
                     <TableCell align="right">{note.coefficient}</TableCell>
                     <TableCell align="right">{note.credits}</TableCell>
                     <TableCell align="right">{formatNote(note.noteCC)}</TableCell>

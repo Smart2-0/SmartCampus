@@ -295,7 +295,7 @@ export default function TeachersPage() {
                       <MenuItem key={item.key} value={module.id} disabled={takenByOther}>
                         <Checkbox size="small" checked={selectedModules.includes(module.id)} />
                         <ListItemText
-                          primary={`${module.code} — ${module.intitule}`}
+                          primary={`${module.code} - ${module.intitule}`}
                           secondary={takenByOther ? `Déjà affecté à ${fullName(owner)}` : null}
                         />
                       </MenuItem>

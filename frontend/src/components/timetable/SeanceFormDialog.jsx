@@ -78,7 +78,7 @@ export default function SeanceFormDialog({ open, seance, modules, configuration,
               helperText="Seuls les modules avec un enseignant actif peuvent être planifiés.">
               {modules.map((module) => (
                 <MenuItem key={module.id} value={String(module.id)} disabled={!module.enseignantId}>
-                  {module.code} — {module.intitule} ({module.enseignantNomComplet || 'sans enseignant'})
+                  {module.code} - {module.intitule} ({module.enseignantNomComplet || 'sans enseignant'})
                 </MenuItem>
               ))}
             </TextField>
@@ -97,7 +97,7 @@ export default function SeanceFormDialog({ open, seance, modules, configuration,
             <TextField select label="Créneau" value={creneauActuel} onChange={(event) => handleCreneau(event.target.value)}>
               {creneaux.map((creneau) => {
                 const key = creneauKey(creneau.debut, creneau.fin);
-                return <MenuItem key={key} value={key}>{formatHeure(creneau.debut)} – {formatHeure(creneau.fin)}</MenuItem>;
+                return <MenuItem key={key} value={key}>{formatHeure(creneau.debut)} - {formatHeure(creneau.fin)}</MenuItem>;
               })}
               <MenuItem value={PERSONNALISE} disabled>Horaire personnalisé (saisir ci-dessous)</MenuItem>
             </TextField>

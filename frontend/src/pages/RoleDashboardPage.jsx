@@ -32,7 +32,7 @@ const ROLE_DESCRIPTION = {
   ETUDIANT: 'Vos résultats, vos modules validés et votre emploi du temps.',
 };
 
-const surVingt = (valeur) => (valeur === null || valeur === undefined ? '—' : `${formatMoyenne(valeur)} / 20`);
+const surVingt = (valeur) => (valeur === null || valeur === undefined ? '-' : `${formatMoyenne(valeur)} / 20`);
 
 function KpiRow({ children }) {
   return (
@@ -160,13 +160,13 @@ function StudentDashboard({ stats }) {
                 label: module.code,
                 sublabel: module.semestreCode,
                 value: module.moyenne,
-                tooltip: `${module.code} — ${module.intitule} : ${formatMoyenne(module.moyenne)} / 20 (${STATUT_META[module.statut]?.label ?? 'en attente'})`,
+                tooltip: `${module.code} - ${module.intitule} : ${formatMoyenne(module.moyenne)} / 20 (${STATUT_META[module.statut]?.label ?? 'en attente'})`,
               }))} />
           )}
         table={(
           <DataTable columns={['Module', 'Semestre', 'Moyenne', 'Résultat']}
             rows={stats.moyennesModules.map((module) => [module.code, module.semestreCode, formatMoyenne(module.moyenne),
-              STATUT_META[module.statut]?.label ?? '—'])} />
+              STATUT_META[module.statut]?.label ?? '-'])} />
         )}
       />
     </Stack>

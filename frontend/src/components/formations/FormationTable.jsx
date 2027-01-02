@@ -51,7 +51,7 @@ function FormationTable({ columns, rows, loading, emptyMessage, onEdit, onDelete
               <TableRow key={row.id} hover>
                 {columns.map((col) => (
                   <TableCell key={col.key}>
-                    {col.render ? col.render(row) : row[col.key] || '—'}
+                    {col.render ? col.render(row) : row[col.key] || '-'}
                   </TableCell>
                 ))}
                 <TableCell align="right">

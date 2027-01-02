@@ -185,7 +185,7 @@ export default function TimetableAdminPage() {
           </Stack>
           {configuration && (
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-              Créneaux : {configuration.creneaux.map((c) => `${formatHeure(c.debut)}–${formatHeure(c.fin)}`).join(', ')}
+              Créneaux : {configuration.creneaux.map((c) => `${formatHeure(c.debut)}-${formatHeure(c.fin)}`).join(', ')}
               {' · '}Salles : {configuration.salles.join(', ')}
             </Typography>
           )}
@@ -248,7 +248,7 @@ export default function TimetableAdminPage() {
         <DialogTitle>Supprimer cette séance ?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            {aSupprimer && `${aSupprimer.moduleCode} — ${libelleJour(aSupprimer.jour)} ${formatHeure(aSupprimer.heureDebut)}–${formatHeure(aSupprimer.heureFin)}, salle ${aSupprimer.salle}.`}
+            {aSupprimer && `${aSupprimer.moduleCode} - ${libelleJour(aSupprimer.jour)} ${formatHeure(aSupprimer.heureDebut)}-${formatHeure(aSupprimer.heureFin)}, salle ${aSupprimer.salle}.`}
           </DialogContentText>
         </DialogContent>
         <DialogActions>

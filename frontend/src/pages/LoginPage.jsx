@@ -93,7 +93,7 @@ function LoginPage() {
                   SmartCampus
                 </Typography>
                 <Typography variant="body2" color="text.secondary" textAlign="center">
-                  ENSAM Meknès — Authentification sécurisée JWT
+                  ENSAM Meknès - Authentification sécurisée JWT
                 </Typography>
               </Stack>
 

@@ -339,7 +339,7 @@ function FormationsPage() {
             required: true,
             options: filieres.map((f) => ({
               value: f.id,
-              label: `${f.code} — ${f.intitule}`,
+              label: `${f.code} - ${f.intitule}`,
             })),
           },
         ],
@@ -371,7 +371,7 @@ function FormationsPage() {
           required: true,
           options: allSemestres.map((s) => ({
             value: s.id,
-            label: `${s.code} (${s.anneeUniversitaire}) — ${s.filiereCode}`,
+            label: `${s.code} (${s.anneeUniversitaire}) - ${s.filiereCode}`,
           })),
         },
         {
@@ -385,7 +385,7 @@ function FormationsPage() {
               .filter((e) => e.actif)
               .map((e) => ({
                 value: e.id,
-                label: `${e.prenom} ${e.nom} — ${e.matricule}${e.specialite ? ` (${e.specialite})` : ''}`,
+                label: `${e.prenom} ${e.nom} - ${e.matricule}${e.specialite ? ` (${e.specialite})` : ''}`,
               })),
           ],
         },
@@ -413,7 +413,7 @@ function FormationsPage() {
     {
       key: 'filiere',
       label: 'Filière',
-      render: (row) => `${row.filiereCode} — ${row.filiereIntitule}`,
+      render: (row) => `${row.filiereCode} - ${row.filiereIntitule}`,
     },
   ];
 
@@ -446,12 +446,12 @@ function FormationsPage() {
       return '';
     }
     if (entity === 'filiere') {
-      return `Confirmer la suppression de la filière « ${item.code} — ${item.intitule} » ?`;
+      return `Confirmer la suppression de la filière « ${item.code} - ${item.intitule} » ?`;
     }
     if (entity === 'semestre') {
       return `Confirmer la suppression du semestre « ${item.code} (${item.anneeUniversitaire}) » ?`;
     }
-    return `Confirmer la suppression du module « ${item.code} — ${item.intitule} » ?`;
+    return `Confirmer la suppression du module « ${item.code} - ${item.intitule} » ?`;
   }, [deleteDialog]);
 
   return (
@@ -522,7 +522,7 @@ function FormationsPage() {
                   <MenuItem value="">Toutes les filières</MenuItem>
                   {filieres.map((f) => (
                     <MenuItem key={f.id} value={f.id}>
-                      {f.code} — {f.intitule}
+                      {f.code} - {f.intitule}
                     </MenuItem>
                   ))}
                 </TextField>
@@ -569,7 +569,7 @@ function FormationsPage() {
                     <MenuItem value="">Toutes les filières</MenuItem>
                     {filieres.map((f) => (
                       <MenuItem key={f.id} value={f.id}>
-                        {f.code} — {f.intitule}
+                        {f.code} - {f.intitule}
                       </MenuItem>
                     ))}
                   </TextField>
@@ -585,7 +585,7 @@ function FormationsPage() {
                     <MenuItem value="">Tous les semestres</MenuItem>
                     {availableModuleSemestres.map((s) => (
                       <MenuItem key={s.id} value={s.id}>
-                        {s.code} ({s.anneeUniversitaire}) — {s.filiereCode}
+                        {s.code} ({s.anneeUniversitaire}) - {s.filiereCode}
                       </MenuItem>
                     ))}
                   </TextField>
